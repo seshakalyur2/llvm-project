@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -fsyntax-only -foverflow-behavior-types -verify %s
+// RUN: %clang_cc1 -fsyntax-only -fexperimental-overflow-behavior-types -verify %s
 
 int __ob_wrap a;
 int __ob_trap b;

@@ -16,8 +16,13 @@ overflow. This is particularly useful for projects that need to balance
 performance and safety, allowing developers to enable or disable overflow
 checks for specific types.
 
-Overflow behavior types can be enabled using the compiler option
-``-foverflow-behavior-types``.
+Overflow behavior types can be enabled using the ``-cc1`` compiler option
+``-fexperimental-overflow-behavior-types``.
+
+.. note::
+
+   This feature is experimental. The flag spelling may change in future
+   releases as the feature matures.
 
 There are two syntax options for specifying overflow behavior:
 
@@ -226,8 +231,8 @@ represent fundamentally different behavioral contracts.
   a = b; // error: assigning to '__ob_trap int' from '__ob_wrap int' with
          // incompatible overflow behavior types ('__ob_trap' and '__ob_wrap')
 
-The Diagnostics section below details the exact diagnostics Clang provides for
-overflow behavior types.
+The Diagnostics section further below details the exact diagnostics Clang
+provides for overflow behavior types.
 
 Truncation Semantics
 --------------------
@@ -267,10 +272,10 @@ truncation, instrumentation checks behave as follows:
     a = b; // sanitizer truncation checks disallowed
   }
 
-Note that truncation itself is a form of overflow behavior - when a value
-is too large to fit in the destination type, the high-order bits are
-discarded, which is the wrapping behavior that ``wrap`` types are
-designed to handle predictably.
+Note that truncation itself is a form of overflow behavior - when a value is
+too large to fit in the destination type, the high-order bits are discarded,
+which is a wrapping behavior that ``wrap`` types are designed to handle
+predictably.
 
 Constant Conversion Semantics
 ------------------------------
@@ -512,14 +517,14 @@ redundant but allowed:
 **Feature Not Enabled:**
 
 When overflow behavior types are used without enabling the feature via
-``-foverflow-behavior-types``, a warning is issued and the attribute is ignored:
+``-fexperimental-overflow-behavior-types``, a warning is issued and the attribute is ignored:
 
 .. code-block:: c++
 
-  // Without -foverflow-behavior-types
+  // Without -fexperimental-overflow-behavior-types
   int __attribute__((overflow_behavior(wrap))) x;
   // warning: 'overflow_behavior' attribute is ignored because it is
-  // not enabled; pass -foverflow-behavior-types
+  // not enabled; pass -fexperimental-overflow-behavior-types
 
 -Woverflow-behavior-conversion
 ------------------------------

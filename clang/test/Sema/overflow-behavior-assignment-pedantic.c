@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 %s -foverflow-behavior-types -Wimplicit-overflow-behavior-conversion-assignment-pedantic -verify -fsyntax-only -std=c11
+// RUN: %clang_cc1 %s -fexperimental-overflow-behavior-types -Wimplicit-overflow-behavior-conversion-assignment-pedantic -verify -fsyntax-only -std=c11
 
 // Test that -Wimplicit-overflow-behavior-conversion-assignment-pedantic only warns
 // for unsigned wrap to unsigned conversions during assignment

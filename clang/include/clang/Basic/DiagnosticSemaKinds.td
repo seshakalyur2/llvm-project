@@ -4116,7 +4116,7 @@ def err_incompatible_obt_kinds_assignment
             "('%2' and '%3')">;
 def warn_overflow_behavior_attribute_disabled
     : Warning<"%0 attribute is ignored because it is not enabled; pass "
-              "-foverflow-behavior-types">,
+              "-Xclang -fexperimental-overflow-behavior-types">,
       InGroup<OverflowBehaviorAttributeIgnored>;
 def warn_impcast_overflow_behavior
     : Warning<"implicit conversion from %0 to %1 discards overflow behavior">,

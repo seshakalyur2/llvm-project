@@ -6683,7 +6683,7 @@ static void HandleOverflowBehaviorAttr(QualType &Type, const ParsedAttr &Attr,
                                        TypeProcessingState &State) {
   Sema &S = State.getSema();
 
-  // Check for -foverflow-behavior-types
+  // Check for -fexperimental-overflow-behavior-types
   if (!S.getLangOpts().OverflowBehaviorTypes) {
     S.Diag(Attr.getLoc(), diag::warn_overflow_behavior_attribute_disabled)
         << Attr << 1;

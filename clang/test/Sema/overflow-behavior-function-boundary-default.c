@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 %s -foverflow-behavior-types -fsyntax-only -verify
+// RUN: %clang_cc1 %s -fexperimental-overflow-behavior-types -fsyntax-only -verify
 
 // Test that function boundary warnings are off by default
 // expected-no-diagnostics

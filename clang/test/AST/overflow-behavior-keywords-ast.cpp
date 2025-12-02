@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -foverflow-behavior-types -ast-dump %s | FileCheck %s
+// RUN: %clang_cc1 -fexperimental-overflow-behavior-types -ast-dump %s | FileCheck %s
 
 // Test that keyword and attribute syntax produce the same OverflowBehaviorType
 

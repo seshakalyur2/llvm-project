@@ -1,4 +1,4 @@
-// RUN: %clang_cc1 -emit-llvm %s -o - -fms-extensions -triple=x86_64-pc-win32 -foverflow-behavior-types | FileCheck %s
+// RUN: %clang_cc1 -emit-llvm %s -o - -fms-extensions -triple=x86_64-pc-win32 -fexperimental-overflow-behavior-types | FileCheck %s
 
 #define __wrap __attribute__((overflow_behavior(wrap)))
 #define __trap __attribute__((overflow_behavior(trap)))
