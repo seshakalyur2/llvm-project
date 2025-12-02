@@ -138,7 +138,8 @@ def ImplicitOverflowBehaviorConversionAssignmentPedantic
 def ImplicitOverflowBehaviorConversionAtFunctionBoundary
     : DiagGroup<"implicit-overflow-behavior-conversion-function-boundary">;
 def ImplicitOverflowBehaviorConversionAtFunctionBoundaryPedantic
-    : DiagGroup<"implicit-overflow-behavior-conversion-function-boundary-pedantic">;
+    : DiagGroup<
+          "implicit-overflow-behavior-conversion-function-boundary-pedantic">;
 def ImplicitOverflowBehaviorConversionPedantic
     : DiagGroup<"implicit-overflow-behavior-conversion-pedantic">;
 def ImplicitOverflowBehaviorConversion

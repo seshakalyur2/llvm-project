@@ -4702,8 +4702,8 @@ static QualType adjustVectorType(ASTContext &Context, QualType FromTy,
   return Context.getExtVectorType(ElType, FromVec->getNumElements());
 }
 
-/// Check if an integral conversion involves incompatible overflow behavior types.
-/// Returns true if the conversion is invalid.
+/// Check if an integral conversion involves incompatible overflow behavior
+/// types. Returns true if the conversion is invalid.
 static bool checkIncompatibleOBTConversion(Sema &S, QualType FromType,
                                            QualType ToType, Expr *From) {
   const auto *FromOBT = FromType->getAs<OverflowBehaviorType>();

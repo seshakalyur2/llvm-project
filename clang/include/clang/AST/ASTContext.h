@@ -2673,7 +2673,8 @@ public:
   };
 
   /// Check overflow behavior type compatibility for assignments.
-  /// Returns detailed information about OBT compatibility for assignment checking.
+  /// Returns detailed information about OBT compatibility for assignment
+  /// checking.
   OBTAssignResult checkOBTAssignmentCompatibility(QualType LHS, QualType RHS);
 
   /// Return true if the given types are an RISC-V vector builtin type and a

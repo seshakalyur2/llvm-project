@@ -2945,8 +2945,7 @@ bool Sema::IsOverflowBehaviorTypeConversion(QualType FromType,
   if (FromType->isOverflowBehaviorType() && !ToType->isOverflowBehaviorType()) {
     // Don't allow implicit conversion from OverflowBehaviorType to scoped enum
     if (const EnumType *ToEnumType = ToType->getAs<EnumType>()) {
-      const EnumDecl *ToED =
-          ToEnumType->getDecl()->getDefinitionOrSelf();
+      const EnumDecl *ToED = ToEnumType->getDecl()->getDefinitionOrSelf();
       if (ToED->isScoped())
         return false;
     }

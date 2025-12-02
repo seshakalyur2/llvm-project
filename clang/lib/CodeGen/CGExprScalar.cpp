@@ -1807,8 +1807,8 @@ Value *ScalarExprEmitter::EmitScalarConversion(Value *Src, QualType SrcType,
   // capability checks as this overflow behavior kind is also capable of
   // emitting traps without runtime sanitizer support.
   // Also skip instrumentation if either source or destination has 'wrap'
-  // behavior - the user has explicitly indicated they accept wrapping semantics.
-  // Use non-canonical types to preserve OBT annotations.
+  // behavior - the user has explicitly indicated they accept wrapping
+  // semantics. Use non-canonical types to preserve OBT annotations.
   const auto *DstOBT = NoncanonicalDstType->getAs<OverflowBehaviorType>();
   const auto *SrcOBT = NoncanonicalSrcType->getAs<OverflowBehaviorType>();
   bool OBTrapInvolved =
@@ -1816,7 +1816,8 @@ Value *ScalarExprEmitter::EmitScalarConversion(Value *Src, QualType SrcType,
   bool OBWrapInvolved =
       (DstOBT && DstOBT->isWrapKind()) || (SrcOBT && SrcOBT->isWrapKind());
 
-  if ((Opts.EmitImplicitIntegerTruncationChecks || OBTrapInvolved) && !OBWrapInvolved)
+  if ((Opts.EmitImplicitIntegerTruncationChecks || OBTrapInvolved) &&
+      !OBWrapInvolved)
     EmitIntegerTruncationCheck(Src, NoncanonicalSrcType, Res,
                                NoncanonicalDstType, Loc, OBTrapInvolved);
 

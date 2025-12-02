@@ -849,7 +849,8 @@ ExprResult Sema::ImpCastExprToType(Expr *E, QualType Ty,
                         isa<CXXFunctionalCastExpr>(E);
 
   if ((Kind == CK_IntegralCast || Kind == CK_IntegralToBoolean ||
-       (Kind == CK_NoOp && E->getType()->isIntegerType() && Ty->isIntegerType())) &&
+       (Kind == CK_NoOp && E->getType()->isIntegerType() &&
+        Ty->isIntegerType())) &&
       IsExplicitCast) {
     if (const auto *SourceOBT = E->getType()->getAs<OverflowBehaviorType>()) {
       if (Ty->isIntegerType() && !Ty->isOverflowBehaviorType()) {
