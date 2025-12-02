@@ -10214,7 +10214,7 @@ bool LoopVectorizePass::processLoop(Loop *L) {
   IC = UserIC > 0 ? UserIC : IC;
 
   // FIXME: Enable interleaving for last_active reductions.
-  if (any_of(make_second_range(LVL.getReductionVars()), [&](auto &RdxDesc) {
+  if (any_of(LVL.getReductionVars().values(), [](auto &RdxDesc) {
         return RecurrenceDescriptor::isFindLastRecurrenceKind(
             RdxDesc.getRecurrenceKind());
       })) {
