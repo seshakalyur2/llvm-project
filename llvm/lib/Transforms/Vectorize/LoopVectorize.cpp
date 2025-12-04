@@ -7326,17 +7326,17 @@ static void fixReductionScalarResumeWhenVectorizingEpilog(
            "start value");
     MainResumeValue = Cmp->getOperand(0);
   } else if (RecurrenceDescriptor::isFindIVRecurrenceKind(Kind)) {
-    Value *StartV = getStartValueFromReductionResult(EpiRedResult);
-    Value *SentinelV = EpiRedResult->getOperand(2)->getLiveInIRValue();
     using namespace llvm::PatternMatch;
     Value *Cmp, *OrigResumeV, *CmpOp;
+
+    // The MainResumeValue should be: select(Cmp, Sentinel, OrigResumeV)
+    // where Cmp = icmp eq OrigResumeV, freeze
     [[maybe_unused]] bool IsExpectedPattern =
         match(MainResumeValue,
-              m_Select(m_OneUse(m_Value(Cmp)), m_Specific(SentinelV),
-                       m_Value(OrigResumeV))) &&
-        (match(Cmp, m_SpecificICmp(ICmpInst::ICMP_EQ, m_Specific(OrigResumeV),
-                                   m_Value(CmpOp))) &&
-         ((CmpOp == StartV && isGuaranteedNotToBeUndefOrPoison(CmpOp))));
+              m_Select(m_Value(Cmp), m_Value(), m_Value(OrigResumeV))) &&
+        match(Cmp, m_SpecificICmp(ICmpInst::ICMP_EQ, m_Specific(OrigResumeV),
+                                  m_Value(CmpOp))) &&
+        (isa<FreezeInst>(CmpOp) || isGuaranteedNotToBeUndefOrPoison(CmpOp));
     assert(IsExpectedPattern && "Unexpected reduction resume pattern");
     MainResumeValue = OrigResumeV;
   }
@@ -8542,6 +8542,10 @@ VPlanPtr LoopVectorizationPlanner::tryToBuildVPlanWithVPRecipes(
 
   addReductionResultComputation(Plan, RecipeBuilder, Range.Start);
 
+  // Optimize FindIV reductions to use sentinel-based approach when possible.
+  VPlanTransforms::runPass(VPlanTransforms::optimizeFindIVReductions, *Plan,
+                           PSE, *OrigLoop);
+
   // Apply mandatory transformation to handle reductions with multiple in-loop
   // uses if possible, bail out otherwise.
   if (!VPlanTransforms::runPass(VPlanTransforms::handleMultiUseReductions,
@@ -8656,12 +8660,12 @@ void LoopVectorizationPlanner::addReductionResultComputation(
   VPBasicBlock *LatchVPBB = VectorLoopRegion->getExitingBasicBlock();
   Builder.setInsertPoint(&*std::prev(std::prev(LatchVPBB->end())));
   VPBasicBlock::iterator IP = MiddleVPBB->getFirstNonPhi();
-  for (VPRecipeBase &R :
-       Plan->getVectorLoopRegion()->getEntryBasicBlock()->phis()) {
-    VPReductionPHIRecipe *PhiR = dyn_cast<VPReductionPHIRecipe>(&R);
+
+  for (VPRecipeBase *R : to_vector(make_pointer_range(
+           VectorLoopRegion->getEntryBasicBlock()->phis()))) {
+    auto *PhiR = dyn_cast<VPReductionPHIRecipe>(R);
     if (!PhiR)
       continue;
-
     const RecurrenceDescriptor &RdxDesc = Legal->getRecurrenceDescriptor(
         cast<PHINode>(PhiR->getUnderlyingInstr()));
     Type *PhiTy = TypeInfo.inferScalarType(PhiR);
@@ -8716,9 +8720,58 @@ void LoopVectorizationPlanner::addReductionResultComputation(
     if (RecurrenceDescriptor::isFindIVRecurrenceKind(RecurrenceKind)) {
       VPValue *Start = PhiR->getStartValue();
       VPValue *Sentinel = Plan->getOrAddLiveIn(RdxDesc.getSentinelValue());
-      FinalReductionResult =
-          Builder.createNaryOp(VPInstruction::ComputeFindIVResult,
-                               {PhiR, Start, Sentinel, NewExitingVPV}, ExitDL);
+
+      // For FindIV, we need to set up an additional AnyOf reduction to track if
+      // the condition was ever true in the loop.
+      auto *Select = cast<VPRecipeBase>(*find_if(PhiR->users(), [](VPUser *U) {
+        return match(U, m_Select(m_VPValue(), m_VPValue(), m_VPValue()));
+      }));
+      VPValue *Cmp = Select->getOperand(0);
+
+      auto *AnyFoundPhi =
+          new VPReductionPHIRecipe(nullptr, RecurKind::AnyOf, *Plan->getFalse(),
+                                   *Plan->getFalse(), RdxUnordered{1});
+      AnyFoundPhi->insertAfter(PhiR);
+
+      VPBuilder LoopBuilder(Select);
+      // Track when the IV is selected (condition was true for finding an
+      // element). If the true branch returns PhiR, the IV is selected when
+      // condition is false, so negate.
+      VPValue *AnyFoundCmp = Cmp;
+      if (Select->getOperand(1) == PhiR)
+        AnyFoundCmp = LoopBuilder.createNot(Cmp);
+      VPValue *AnyFoundOr = LoopBuilder.createOr(AnyFoundPhi, AnyFoundCmp);
+      AnyFoundPhi->setOperand(1, AnyFoundOr);
+
+      VPValue *AnyOfResult =
+          Builder.createNaryOp(VPInstruction::AnyOf, {AnyFoundOr});
+      auto *FrozenAnyOf = Builder.createNaryOp(
+          Instruction::Freeze, {AnyOfResult}, {}, ExitDL, "any.found.fr");
+
+      // Create ComputeFindIVResult to compute the final reduced IV value.
+      FinalReductionResult = Builder.createNaryOp(
+          VPInstruction::ComputeFindIVResult,
+          {PhiR, Start, FrozenAnyOf, NewExitingVPV}, ExitDL);
+
+      VPBuilder PHBuilder(Plan->getVectorPreheader());
+      VPValue *ScaleFactorVPV = Plan->getConstantInt(32, 1);
+      VPValue *StartV =
+          PHBuilder.createNaryOp(VPInstruction::ReductionStartVector,
+                                 {Sentinel, Sentinel, ScaleFactorVPV},
+                                 FastMathFlags(), PhiR->getDebugLoc());
+      PhiR->setOperand(0, StartV);
+
+      // Update all users outside the vector region.
+      for (auto *U : to_vector(OrigExitingVPV->users())) {
+        auto *Parent = cast<VPRecipeBase>(U)->getParent();
+        // Skip the final result and recipes inside regions.
+        if (FinalReductionResult == U || Parent->getParent())
+          continue;
+        U->replaceUsesOfWith(OrigExitingVPV, FinalReductionResult);
+        if (match(U, m_CombineOr(m_ExtractLastLaneOfLastPart(m_VPValue()),
+                                 m_ExtractLane(m_VPValue(), m_VPValue()))))
+          cast<VPInstruction>(U)->replaceAllUsesWith(FinalReductionResult);
+      }
     } else if (RecurrenceDescriptor::isAnyOfRecurrenceKind(RecurrenceKind)) {
       VPValue *Start = PhiR->getStartValue();
       FinalReductionResult =
@@ -8814,13 +8867,6 @@ void LoopVectorizationPlanner::addReductionResultComputation(
       continue;
     }
 
-    if (RecurrenceDescriptor::isFindIVRecurrenceKind(
-            RdxDesc.getRecurrenceKind())) {
-      // Adjust the start value for FindFirstIV/FindLastIV recurrences to use
-      // the sentinel value after generating the ResumePhi recipe, which uses
-      // the original start value.
-      PhiR->setOperand(0, Plan->getOrAddLiveIn(RdxDesc.getSentinelValue()));
-    }
     RecurKind RK = RdxDesc.getRecurrenceKind();
     if ((!RecurrenceDescriptor::isAnyOfRecurrenceKind(RK) &&
          !RecurrenceDescriptor::isFindIVRecurrenceKind(RK) &&
@@ -9233,8 +9279,10 @@ static void preparePlanForMainVectorLoop(VPlan &MainPlan, VPlan &EpiPlan) {
        EpiPlan.getVectorLoopRegion()->getEntryBasicBlock()->phis()) {
     if (isa<VPCanonicalIVPHIRecipe>(&R))
       continue;
-    EpiWidenedPhis.insert(
-        cast<PHINode>(R.getVPSingleValue()->getUnderlyingValue()));
+    auto *UV = R.getVPSingleValue()->getUnderlyingValue();
+    if (!UV)
+      continue;
+    EpiWidenedPhis.insert(cast<PHINode>(UV));
   }
   for (VPRecipeBase &R :
        make_early_inc_range(MainPlan.getScalarHeader()->phis())) {
@@ -9377,6 +9425,14 @@ static SmallVector<Instruction *> preparePlanForEpilogueVectorLoop(
     Value *ResumeV = nullptr;
     // TODO: Move setting of resume values to prepareToExecute.
     if (auto *ReductionPhi = dyn_cast<VPReductionPHIRecipe>(&R)) {
+      // Skip AnyOf reductions with nullptr underlying value - these are
+      // synthesized for FindIV boolean tracking and will be handled when
+      // processing the associated FindIV reduction.
+      if (RecurrenceDescriptor::isAnyOfRecurrenceKind(
+              ReductionPhi->getRecurrenceKind()) &&
+          !ReductionPhi->getUnderlyingValue())
+        continue;
+
       auto *RdxResult =
           cast<VPInstruction>(*find_if(ReductionPhi->users(), [](VPUser *U) {
             auto *VPI = dyn_cast<VPInstruction>(U);
@@ -9403,6 +9459,14 @@ static SmallVector<Instruction *> preparePlanForEpilogueVectorLoop(
         ToFrozen[StartV] = cast<PHINode>(ResumeV)->getIncomingValueForBlock(
             EPI.MainLoopIterationCountCheck);
 
+        // Get sentinel from the ReductionPHI's start value
+        // (ReductionStartVector).
+        auto *StartVPI = dyn_cast<VPInstruction>(ReductionPhi->getStartValue());
+        assert(StartVPI &&
+               StartVPI->getOpcode() == VPInstruction::ReductionStartVector &&
+               "expected ReductionStartVector");
+        Value *Sentinel = StartVPI->getOperand(0)->getLiveInIRValue();
+
         // VPReductionPHIRecipe for FindFirstIV/FindLastIV reductions requires
         // an adjustment to the resume value. The resume value is adjusted to
         // the sentinel value when the final value from the main vector loop
@@ -9414,10 +9478,34 @@ static SmallVector<Instruction *> preparePlanForEpilogueVectorLoop(
         Value *Cmp = Builder.CreateICmpEQ(ResumeV, ToFrozen[StartV]);
         if (auto *I = dyn_cast<Instruction>(Cmp))
           InstsToMove.push_back(I);
-        Value *Sentinel = RdxResult->getOperand(2)->getLiveInIRValue();
         ResumeV = Builder.CreateSelect(Cmp, Sentinel, ResumeV);
         if (auto *I = dyn_cast<Instruction>(ResumeV))
           InstsToMove.push_back(I);
+
+        // Find the synthesized AnyOf PHI that follows this FindIV reduction.
+        // It was inserted immediately after the FindIV phi in
+        // adjustRecipesForReductions.
+        auto *AnyOfPhi =
+            dyn_cast<VPReductionPHIRecipe>(ReductionPhi->getNextNode());
+        if (AnyOfPhi &&
+            RecurrenceDescriptor::isAnyOfRecurrenceKind(
+                AnyOfPhi->getRecurrenceKind()) &&
+            !AnyOfPhi->getUnderlyingValue()) {
+          // The resume value for AnyOf is whether the main loop found a match:
+          // ResumeV != FrozenStart. We already have Cmp = (ResumeV ==
+          // FrozenStart), so use NOT of that.
+          Value *AnyOfResume = Builder.CreateNot(Cmp);
+          if (auto *I = dyn_cast<Instruction>(AnyOfResume))
+            InstsToMove.push_back(I);
+          AnyOfPhi->setStartValue(Plan.getOrAddLiveIn(AnyOfResume));
+        }
+
+        // Replace the ReductionStartVector with the resume value directly.
+        // We can't just update the operand because ReductionStartVector creates
+        // insertelement(splat(sentinel), val, 0), but we need a full splat of
+        // the resume value for the epilog loop.
+        ReductionPhi->setStartValue(Plan.getOrAddLiveIn(ResumeV));
+        continue;
       } else {
         VPValue *StartVal = Plan.getOrAddLiveIn(ResumeV);
         auto *PhiR = dyn_cast<VPReductionPHIRecipe>(&R);

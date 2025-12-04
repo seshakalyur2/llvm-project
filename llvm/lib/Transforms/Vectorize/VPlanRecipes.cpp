@@ -164,6 +164,7 @@ bool VPRecipeBase::mayHaveSideEffects() const {
     return cast<VPExpressionRecipe>(this)->mayHaveSideEffects();
   case VPDerivedIVSC:
   case VPFirstOrderRecurrencePHISC:
+  case VPReductionPHISC:
   case VPPredInstPHISC:
   case VPVectorEndPointerSC:
     return false;
@@ -469,7 +470,7 @@ unsigned VPInstruction::getNumOperandsForOpcode(unsigned Opcode) {
   case VPInstruction::ReductionStartVector:
     return 3;
   case VPInstruction::ComputeFindIVResult:
-    return 4;
+    return -1u;
   case Instruction::Call:
   case Instruction::GetElementPtr:
   case Instruction::PHI:
@@ -728,24 +729,47 @@ Value *VPInstruction::generate(VPTransformState &State) {
     assert(!PhiR->isInLoop() &&
            "In-loop FindLastIV reduction is not supported yet");
 
-    // The recipe's operands are the reduction phi, the start value, the
-    // sentinel value, followed by one operand for each part of the reduction.
-    unsigned UF = getNumOperands() - 3;
-    Value *ReducedPartRdx = State.get(getOperand(3));
-    RecurKind MinMaxKind;
     bool IsSigned = RecurrenceDescriptor::isSignedRecurrenceKind(RK);
-    if (RecurrenceDescriptor::isFindLastIVRecurrenceKind(RK))
-      MinMaxKind = IsSigned ? RecurKind::SMax : RecurKind::UMax;
-    else
-      MinMaxKind = IsSigned ? RecurKind::SMin : RecurKind::UMin;
-    for (unsigned Part = 1; Part < UF; ++Part)
-      ReducedPartRdx = createMinMaxOp(Builder, MinMaxKind, ReducedPartRdx,
-                                      State.get(getOperand(3 + Part)));
+    bool IsFindLast = RecurrenceDescriptor::isFindLastIVRecurrenceKind(RK);
+    RecurKind MinMaxKind = IsFindLast
+                               ? (IsSigned ? RecurKind::SMax : RecurKind::UMax)
+                               : (IsSigned ? RecurKind::SMin : RecurKind::UMin);
 
+    // The recipe's operands are:
+    // [PhiR, Start, CondOrSentinel, IV0, IV1, ...]
+    // CondOrSentinel is either:
+    // - A boolean (i1) indicating if any element was found
+    // - The sentinel value, in which case we compute result != sentinel
     Value *Start = State.get(getOperand(1), true);
-    Value *Sentinel = getOperand(2)->getLiveInIRValue();
-    return createFindLastIVReduction(Builder, ReducedPartRdx, RK, Start,
-                                     Sentinel);
+    Value *CondOrSentinel = State.get(getOperand(2), true);
+
+    // Combine all IV parts using min/max.
+    unsigned UF = getNumOperands() - 3;
+    Value *CombinedIV = State.get(getOperand(3));
+    for (unsigned Part = 1; Part < UF; ++Part)
+      CombinedIV = createMinMaxOp(Builder, MinMaxKind, CombinedIV,
+                                  State.get(getOperand(3 + Part)));
+
+    // Reduce vector to scalar.
+    Value *ReducedIV =
+        CombinedIV->getType()->isVectorTy()
+            ? (IsFindLast ? Builder.CreateIntMaxReduce(CombinedIV, IsSigned)
+                          : Builder.CreateIntMinReduce(CombinedIV, IsSigned))
+            : CombinedIV;
+
+    // Determine the condition for the select.
+    Value *Cond;
+    if (CondOrSentinel->getType()->isIntegerTy(1)) {
+      // CondOrSentinel is a boolean - use it directly.
+      Cond = CondOrSentinel;
+    } else {
+      // CondOrSentinel is the sentinel value - compute result != sentinel.
+      Cond = Builder.CreateICmpNE(ReducedIV, CondOrSentinel, "rdx.select.cmp");
+    }
+
+    // Select between the reduced IV and the start value based on whether
+    // any element was found.
+    return Builder.CreateSelect(Cond, ReducedIV, Start);
   }
   case VPInstruction::ComputeReductionResult: {
     // FIXME: The cross-recipe dependency on VPReductionPHIRecipe is temporary
@@ -1107,6 +1131,8 @@ InstructionCost VPInstruction::computeCost(ElementCount VF,
                                       Ctx.CostKind);
   }
   case VPInstruction::AnyOf: {
+    if (VF.isScalar())
+      return 0;
     auto *VecTy = toVectorTy(Ctx.Types.inferScalarType(this), VF);
     return Ctx.TTI.getArithmeticReductionCost(
         Instruction::Or, cast<VectorType>(VecTy), std::nullopt, Ctx.CostKind);
@@ -1336,8 +1362,10 @@ bool VPInstruction::usesFirstLaneOnly(const VPValue *Op) const {
     // WidePtrAdd supports scalar and vector base addresses.
     return false;
   case VPInstruction::ComputeAnyOfResult:
-  case VPInstruction::ComputeFindIVResult:
     return Op == getOperand(1);
+  case VPInstruction::ComputeFindIVResult:
+    // Operands 1 (Start) and 2 (FrozenAnyOf) use first lane only.
+    return Op == getOperand(1) || Op == getOperand(2);
   case VPInstruction::ExtractLane:
     return Op == getOperand(0);
   };

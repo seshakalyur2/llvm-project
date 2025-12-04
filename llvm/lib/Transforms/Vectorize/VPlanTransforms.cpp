@@ -5319,3 +5319,97 @@ void VPlanTransforms::addExitUsersForFirstOrderRecurrences(VPlan &Plan,
     }
   }
 }
+
+void VPlanTransforms::optimizeFindIVReductions(VPlan &Plan,
+                                               PredicatedScalarEvolution &PSE,
+                                               Loop &L) {
+  VPBasicBlock *MiddleVPBB = Plan.getMiddleBlock();
+  ScalarEvolution &SE = *PSE.getSE();
+  VPTypeAnalysis TypeInfo(Plan);
+
+  bool MadeChanges = false;
+  for (VPRecipeBase &R : make_early_inc_range(*MiddleVPBB)) {
+    auto *FindIVResult = dyn_cast<VPInstruction>(&R);
+    if (!FindIVResult ||
+        FindIVResult->getOpcode() != VPInstruction::ComputeFindIVResult)
+      continue;
+
+    auto *PhiR = cast<VPReductionPHIRecipe>(FindIVResult->getOperand(0));
+    RecurKind RK = PhiR->getRecurrenceKind();
+    bool IsFindLast = RecurrenceDescriptor::isFindLastIVRecurrenceKind(RK);
+    bool IsSigned = RecurrenceDescriptor::isSignedRecurrenceKind(RK);
+
+    // Get the IV from the backedge value of the reduction phi.
+    // The backedge value should be a select between the phi and the IV.
+    VPValue *BackedgeVal = PhiR->getBackedgeValue();
+    VPValue *TrueVal, *FalseVal;
+    if (!match(BackedgeVal,
+               m_Select(m_VPValue(), m_VPValue(TrueVal), m_VPValue(FalseVal))))
+      continue;
+
+    VPValue *AnyOfRdx;
+    [[maybe_unused]] bool Matched =
+        match(FindIVResult->getOperand(2),
+              m_Freeze(m_AnyOf(m_Or(m_VPValue(AnyOfRdx), m_VPValue()))));
+    assert(Matched && "expected Freeze(AnyOf(Or(...)))");
+
+    // The non-phi operand of the select is the IV.
+    VPValue *IV = (TrueVal == PhiR) ? FalseVal : TrueVal;
+
+    const SCEV *IVSCEV = vputils::getSCEVExprForVPValue(IV, PSE, &L);
+    if (isa<SCEVCouldNotCompute>(IVSCEV))
+      continue;
+
+    Type *IVTy = TypeInfo.inferScalarType(PhiR);
+    unsigned BW = IVTy->getIntegerBitWidth();
+    auto GetSentinel = [&](bool Signed) -> APInt {
+      return IsFindLast ? (Signed ? APInt::getSignedMinValue(BW)
+                                  : APInt::getMinValue(BW))
+                        : (Signed ? APInt::getSignedMaxValue(BW)
+                                  : APInt::getMaxValue(BW));
+    };
+    auto CheckSentinel = [&](bool Signed) -> bool {
+      APInt Sentinel = GetSentinel(Signed);
+      ConstantRange IVRange =
+          Signed ? SE.getSignedRange(IVSCEV) : SE.getUnsignedRange(IVSCEV);
+      return !IVRange.contains(Sentinel);
+    };
+
+    // Try preferred signedness first, then try the opposite.
+    bool UseSigned = IsSigned;
+    if (!CheckSentinel(IsSigned)) {
+      if (!CheckSentinel(!IsSigned))
+        continue;
+      UseSigned = !IsSigned;
+    }
+    APInt SentinelVal = GetSentinel(UseSigned);
+    VPValue *Sentinel =
+        Plan.getOrAddLiveIn(ConstantInt::get(IVTy, SentinelVal));
+
+    // If we're using a different signedness than the original RecurKind,
+    // create a new VPReductionPHIRecipe with the correct RecurKind.
+    if (UseSigned != IsSigned) {
+      RecurKind NewRK;
+      if (IsFindLast)
+        NewRK =
+            UseSigned ? RecurKind::FindLastIVSMax : RecurKind::FindLastIVUMax;
+      else
+        NewRK =
+            UseSigned ? RecurKind::FindFirstIVSMin : RecurKind::FindFirstIVUMin;
+      auto *NewPhiR = new VPReductionPHIRecipe(
+          nullptr, NewRK, *Sentinel, *PhiR->getBackedgeValue(), RdxUnordered{1},
+          PhiR->hasUsesOutsideReductionChain());
+      NewPhiR->insertBefore(PhiR);
+      PhiR->replaceAllUsesWith(NewPhiR);
+    }
+    FindIVResult->setOperand(2, Sentinel);
+
+    auto *AnyOfRdxPhiR = cast<VPReductionPHIRecipe>(AnyOfRdx);
+    AnyOfRdxPhiR->replaceAllUsesWith(AnyOfRdxPhiR->getOperand(0));
+    AnyOfRdxPhiR->eraseFromParent();
+    MadeChanges = true;
+  }
+
+  if (MadeChanges)
+    VPlanTransforms::removeDeadRecipes(Plan);
+}
