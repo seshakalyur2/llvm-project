@@ -1026,23 +1026,14 @@ bool VPlanTransforms::handleFindLastReductions(VPlan &Plan,
 
     // Find the condition for the select
     auto *SelectR = cast<VPSingleDefRecipe>(&PhiR->getBackedgeRecipe());
-    VPValue *Cond = nullptr;
-    if (auto *WidenR = dyn_cast<VPWidenSelectRecipe>(SelectR))
-      Cond = WidenR->getCond();
-    else if (auto *RepR = dyn_cast<VPReplicateRecipe>(SelectR)) {
-      auto *SI = dyn_cast<SelectInst>(RepR->getUnderlyingInstr());
-      if (!SI)
-        return false;
-      auto *CmpI = dyn_cast<Instruction>(SI->getCondition());
-      if (!CmpI)
-        return false;
-      Cond = RecipeBuilder.getRecipe(CmpI)->getVPSingleValue();
-    } else
+    VPValue *Cond = nullptr, *Op1 = nullptr, *Op2 = nullptr;
+    if (!match(SelectR,
+               m_Select(m_VPValue(Cond), m_VPValue(Op1), m_VPValue(Op2))))
       return false;
 
     // Add mask phi
     VPBuilder Builder = VPBuilder::getToInsertAfter(PhiR);
-    auto *MaskPHI = new VPWidenPHIRecipe(nullptr, Plan.getFalse());
+    auto *MaskPHI = new VPWidenPHIRecipe(nullptr, /*Start=*/Plan.getFalse());
     Builder.insert(MaskPHI);
 
     // Add select for mask
@@ -1053,8 +1044,7 @@ bool VPlanTransforms::handleFindLastReductions(VPlan &Plan,
 
     // Replace select for data
     VPValue *DataSelect =
-        Builder.createSelect(AnyOf, SelectR->getOperand(1),
-                             SelectR->getOperand(2), SelectR->getDebugLoc());
+        Builder.createSelect(AnyOf, Op1, Op2, SelectR->getDebugLoc());
     SelectR->replaceAllUsesWith(DataSelect);
     SelectR->eraseFromParent();
 

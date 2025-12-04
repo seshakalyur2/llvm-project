@@ -726,8 +726,8 @@ RecurrenceDescriptor::isAnyOfPattern(Loop *Loop, PHINode *OrigPhi,
 // or like this:
 //   int r = 0;
 //   for (int i = 0; i < n; i++) {
-//     if (a[i] > 3)
-//       r = a[i];
+//     if (src[i] > 3)
+//       r = src[i];
 //   }
 // The reduction value (r) is derived from either the values of an induction
 // variable (i) sequence, an arbitrary value (a[i]), or from the start value
@@ -782,7 +782,7 @@ RecurrenceDescriptor::isFindPattern(Loop *TheLoop, PHINode *OrigPhi,
 
   // Returns either FindFirstIV/FindLastIV, if such a pattern is found, or
   // std::nullopt.
-  auto GetRecurKind = [&](Value *V) -> std::optional<RecurKind> {
+  auto GetFindFirstLastIVRecurKind = [&](Value *V) -> std::optional<RecurKind> {
     Type *Ty = V->getType();
     if (!SE.isSCEVable(Ty))
       return std::nullopt;
@@ -795,7 +795,7 @@ RecurrenceDescriptor::isFindPattern(Loop *TheLoop, PHINode *OrigPhi,
 
     // We must have a known positive or negative step for FindIV
     const bool PositiveStep = SE.isKnownPositive(Step);
-    if (!PositiveStep && !SE.isKnownNegative(Step))
+    if (!SE.isKnownNonZero(Step))
       return std::nullopt;
 
     // Check if the minimum (FindLast) or maximum (FindFirst) value of the
@@ -849,7 +849,7 @@ RecurrenceDescriptor::isFindPattern(Loop *TheLoop, PHINode *OrigPhi,
     return std::nullopt;
   };
 
-  if (auto RK = GetRecurKind(NonRdxPhi))
+  if (auto RK = GetFindFirstLastIVRecurKind(NonRdxPhi))
     return InstDesc(I, *RK);
 
   // If the recurrence is not specific to an IV, return a generic FindLast.

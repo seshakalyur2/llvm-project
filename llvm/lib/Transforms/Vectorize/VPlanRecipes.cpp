@@ -923,11 +923,9 @@ Value *VPInstruction::generate(VPTransformState &State) {
     Value *Mask = State.get(getOperand(1));
     Value *Default = State.get(getOperand(2), /*IsScalar=*/true);
     Type *VTy = Data->getType();
-
-    Module *M = State.Builder.GetInsertBlock()->getModule();
-    Function *ExtractLast = Intrinsic::getOrInsertDeclaration(
-        M, Intrinsic::experimental_vector_extract_last_active, {VTy});
-    return Builder.CreateCall(ExtractLast, {Data, Mask, Default});
+    return Builder.CreateIntrinsic(
+        Intrinsic::experimental_vector_extract_last_active, {VTy},
+        {Data, Mask, Default});
   }
   default:
     llvm_unreachable("Unsupported opcode for instruction");

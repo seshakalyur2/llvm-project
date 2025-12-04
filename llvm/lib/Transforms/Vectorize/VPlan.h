@@ -1128,11 +1128,14 @@ public:
     /// Explicit user for the resume phi of the canonical induction in the main
     /// VPlan, used by the epilogue vector loop.
     ResumeForEpilogue,
+
+    /// Extracts the last active lane based on a predicate vector operand, or
+    /// returns the default if no lanes were active.
+    ExtractLastActive,
+
     /// Returns the value for vscale.
     VScale,
     OpsEnd = VScale,
-    /// Extracts the last active lane based on a predicate vector operand.
-    ExtractLastActive,
   };
 
   /// Returns true if this VPInstruction generates scalar values for all lanes.
