@@ -10220,9 +10220,9 @@ bool LoopVectorizePass::processLoop(Loop *L) {
       })) {
     LLVM_DEBUG(dbgs() << "LV: Not interleaving without vectorization due "
                       << "to FindLast reduction.\n");
-    IntDiagMsg = {
-        "FindLastPreventsScalarInterleaving",
-        "Unable to interleave without vectorization due to FindLast reduction."};
+    IntDiagMsg = {"FindLastPreventsScalarInterleaving",
+                  "Unable to interleave without vectorization due to FindLast "
+                  "reduction."};
     InterleaveLoop = false;
     IC = 1;
   }
