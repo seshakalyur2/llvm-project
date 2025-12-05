@@ -491,7 +491,7 @@ exit:
   ret i32 %select.data
 }
 
-;; Add more work to the loop besides the CSA to check cost modelling for NEON.
+;; Add more work to the loop besides the CSA to check cost modelling.
 define i32 @int_select_with_extra_arith_payload(i64 %N, ptr readonly %A, ptr readonly %B, ptr noalias %C, i32 %threshold) {
 ; X86-LABEL: define i32 @int_select_with_extra_arith_payload(
 ; X86-SAME: i64 [[N:%.*]], ptr readonly [[A:%.*]], ptr readonly [[B:%.*]], ptr noalias [[C:%.*]], i32 [[THRESHOLD:%.*]]) {
