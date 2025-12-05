@@ -10213,17 +10213,16 @@ bool LoopVectorizePass::processLoop(Loop *L) {
   // Override IC if user provided an interleave count.
   IC = UserIC > 0 ? UserIC : IC;
 
-  // FIXME: Enable interleaving for last_active reductions.
+  // FIXME: Enable interleaving for FindLast reductions.
   if (any_of(LVL.getReductionVars().values(), [](auto &RdxDesc) {
         return RecurrenceDescriptor::isFindLastRecurrenceKind(
             RdxDesc.getRecurrenceKind());
       })) {
     LLVM_DEBUG(dbgs() << "LV: Not interleaving without vectorization due "
-                      << "to conditional scalar assignments.\n");
+                      << "to FindLast reduction.\n");
     IntDiagMsg = {
-        "ConditionalAssignmentPreventsScalarInterleaving",
-        "Unable to interleave without vectorization due to conditional "
-        "assignments"};
+        "FindLastPreventsScalarInterleaving",
+        "Unable to interleave without vectorization due to FindLast reduction."};
     InterleaveLoop = false;
     IC = 1;
   }

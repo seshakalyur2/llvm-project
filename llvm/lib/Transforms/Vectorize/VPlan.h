@@ -1129,8 +1129,9 @@ public:
     /// VPlan, used by the epilogue vector loop.
     ResumeForEpilogue,
 
-    /// Extracts the last active lane based on a predicate vector operand, or
-    /// returns the default if no lanes were active.
+    /// Extracts the lane from the first operand corresponding to the last
+    /// active (non-zero) lane in the mask (second operand), or if no lanes
+    /// were active in the mask, returns the default value (third operand).
     ExtractLastActive,
 
     /// Returns the value for vscale.
@@ -2344,7 +2345,7 @@ public:
 
   VPWidenPHIRecipe *clone() override {
     auto *C =
-        new VPWidenPHIRecipe(cast_if_present<PHINode>(getUnderlyingValue()),
+        new VPWidenPHIRecipe(cast<PHINode>(getUnderlyingValue()),
                              getOperand(0), getDebugLoc(), Name);
     for (VPValue *Op : llvm::drop_begin(operands()))
       C->addOperand(Op);

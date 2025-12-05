@@ -727,11 +727,11 @@ RecurrenceDescriptor::isAnyOfPattern(Loop *Loop, PHINode *OrigPhi,
 //   int r = 0;
 //   for (int i = 0; i < n; i++) {
 //     if (src[i] > 3)
-//       r = src[i];
+//       r = <loop-varying value>;
 //   }
 // The reduction value (r) is derived from either the values of an induction
-// variable (i) sequence, an arbitrary value (a[i]), or from the start value
-// (0). The LLVM IR generated for such loops would be as follows:
+// variable (i) sequence, an arbitrary loop-varying value, or from the start
+// value (0). The LLVM IR generated for such loops would be as follows:
 //   for.body:
 //     %r = phi i32 [ %spec.select, %for.body ], [ 0, %entry ]
 //     %i = phi i32 [ %inc, %for.body ], [ 0, %entry ]
@@ -754,9 +754,10 @@ RecurrenceDescriptor::isAnyOfPattern(Loop *Loop, PHINode *OrigPhi,
 // value of the data type or a non-constant value by using mask and multiple
 // reduction operations.
 //
-// When searching for an arbitrary value (such as 'a[i]'), the reduction value
-// will either be the initial value (0) if the condition was never met, or the
-// value of a[i] in the most recent loop iteration where the condition was met.
+// When searching for an arbitrary loop-varying value, the reduction value will
+// either be the initial value (0) if the condition was never met, or the value
+// of the loop-varying value in the most recent loop iteration where the
+// condition was met.
 RecurrenceDescriptor::InstDesc
 RecurrenceDescriptor::isFindPattern(Loop *TheLoop, PHINode *OrigPhi,
                                     Instruction *I, ScalarEvolution &SE) {
