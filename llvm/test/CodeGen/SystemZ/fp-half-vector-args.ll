@@ -270,8 +270,7 @@ define void @fun1_call() {
 ; VECTOR-NEXT:    vmrhh %v2, %v2, %v3
 ; VECTOR-NEXT:    vmrhh %v0, %v0, %v1
 ; VECTOR-NEXT:    vmrhf %v0, %v0, %v2
-; VECTOR-NEXT:    vmrhf %v1, %v0, %v0
-; VECTOR-NEXT:    vmrhg %v24, %v0, %v1
+; VECTOR-NEXT:    vmrhg %v24, %v0, %v0
 ; VECTOR-NEXT:    brasl %r14, Fnptr@PLT
 ; VECTOR-NEXT:    lmg %r14, %r15, 272(%r15)
 ; VECTOR-NEXT:    br %r14
@@ -312,8 +311,7 @@ define %Ty1 @fun1_ret() {
 ; VECTOR-NEXT:    vmrhh %v2, %v2, %v3
 ; VECTOR-NEXT:    vmrhh %v0, %v0, %v1
 ; VECTOR-NEXT:    vmrhf %v0, %v0, %v2
-; VECTOR-NEXT:    vmrhf %v1, %v0, %v0
-; VECTOR-NEXT:    vmrhg %v24, %v0, %v1
+; VECTOR-NEXT:    vmrhg %v24, %v0, %v0
 ; VECTOR-NEXT:    br %r14
   %L = load %Ty1, ptr @Src
   ret %Ty1 %L

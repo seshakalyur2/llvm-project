@@ -6395,8 +6395,11 @@ static SDValue buildFPVecFromScalars4(SelectionDAG &DAG, const SDLoc &DL,
   SDValue Op01 = buildMergeScalars(DAG, DL, VT, Elems[Pos + 0], Elems[Pos + 1]);
   SDValue Op23 = buildMergeScalars(DAG, DL, VT, Elems[Pos + 2], Elems[Pos + 3]);
   // Avoid unnecessary undefs by reusing the other operand.
-  if (Op01.isUndef())
+  if (Op01.isUndef()) {
+    if (Op23.isUndef())
+      return Op01;
     Op01 = Op23;
+  }
   else if (Op23.isUndef())
     Op23 = Op01;
   // Merging identical replications is a no-op.
@@ -6471,6 +6474,11 @@ SystemZTargetLowering::buildVector(SelectionDAG &DAG, const SDLoc &DL, EVT VT,
   if (VT == MVT::v8f16 && !AllLoads) {
     SDValue Op0123 = buildFPVecFromScalars4(DAG, DL, VT, Elems, 0);
     SDValue Op4567 = buildFPVecFromScalars4(DAG, DL, VT, Elems, 4);
+    // Avoid unnecessary undefs by reusing the other operand.
+    if (Op0123.isUndef())
+      Op0123 = Op4567;
+    else if (Op4567.isUndef())
+      Op4567 = Op0123;
     // Merging identical replications is a no-op.
     if (Op0123.getOpcode() == SystemZISD::REPLICATE && Op0123 == Op4567)
       return Op0123;
