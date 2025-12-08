@@ -142,7 +142,7 @@ define <2 x double> @f3(<4 x half> %vec) {
 ; VECTOR-NEXT:    vmrhg %v24, %v1, %v0
 ; VECTOR-NEXT:    lmg %r14, %r15, 304(%r15)
 ; VECTOR-NEXT:    br %r14
-  %shuffle = shufflevector <4 x half> %vec, <4 x half> undef, <2 x i32> <i32 0, i32 2>
+  %shuffle = shufflevector <4 x half> %vec, <4 x half> %vec, <2 x i32> <i32 0, i32 2>
   %res = fpext <2 x half> %shuffle to <2 x double>
   ret <2 x double> %res
 }
