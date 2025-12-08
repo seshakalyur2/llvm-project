@@ -16,15 +16,17 @@
 #define _CET_ENDBR
 #endif
 
-#ifdef __APPLE__
-#define HIDDEN .private_extern
+#if defined(__APPLE__)
+#define HIDDEN(symbol) .private_extern symbol
+#elif defined(__ELF__)
+#define HIDDEN(symbol) .hidden symbol
 #else
-#define HIDDEN .hidden
+#define HIDDEN(symbol)
 #endif
 
 .intel_syntax noprefix
-HIDDEN _blake3_hash_many_avx2
-HIDDEN blake3_hash_many_avx2
+HIDDEN(_blake3_hash_many_avx2)
+HIDDEN(blake3_hash_many_avx2)
 .global _blake3_hash_many_avx2
 .global blake3_hash_many_avx2
 #ifdef __APPLE__
