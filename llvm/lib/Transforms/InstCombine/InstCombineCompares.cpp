@@ -7602,6 +7602,51 @@ Instruction *InstCombinerImpl::foldICmpCommutative(CmpPredicate Pred,
     }
   }
 
+  // abs(X) u> K --> K >= 0 ? `X + K u> 2 * K`              : `false`
+  // If abs(INT_MIN) is poison:
+  // abs(X) u< K --> K >= 1 ? `X + (K - 1) u<= 2 * (K - 1)` : K != 0
+  {
+    Value *X;
+    ConstantInt *C, *K;
+    bool Frozen = false;
+    if ((match(Op0,
+               m_Intrinsic<Intrinsic::abs>(m_Value(X), m_ConstantInt(C))) ||
+         (Frozen = match(Op0, m_Freeze(m_Intrinsic<Intrinsic::abs>(
+                                  m_Value(X), m_ConstantInt(C)))))) &&
+        match(Op1, m_ConstantInt(K))) {
+      const APInt KValue = K->getValue();
+
+      if (Pred == CmpInst::ICMP_UGT) {
+        if (KValue.isNegative())
+          return replaceInstUsesWith(CxtI,
+                                     ConstantInt::getFalse(CxtI.getType()));
+
+        Value *XPlusK = Builder.CreateAdd(X, K);
+        if (Frozen)
+          XPlusK = Builder.CreateFreeze(XPlusK);
+        return replaceInstUsesWith(
+            CxtI, Builder.CreateICmpUGT(
+                      XPlusK, ConstantInt::get(K->getType(), 2 * KValue)));
+      }
+
+      if (Pred == CmpInst::ICMP_ULT && !C->getValue().isZero()) {
+        if (KValue.slt(1))
+          return replaceInstUsesWith(
+              CxtI, KValue.isZero() ? ConstantInt::getFalse(CxtI.getType())
+                                    : ConstantInt::getTrue(CxtI.getType()));
+
+        Value *XPlusKDec =
+            Builder.CreateAdd(X, ConstantInt::get(K->getType(), KValue - 1));
+        if (Frozen)
+          XPlusKDec = Builder.CreateFreeze(XPlusKDec);
+        return replaceInstUsesWith(
+            CxtI,
+            Builder.CreateICmpULE(
+                XPlusKDec, ConstantInt::get(K->getType(), 2 * (KValue - 1))));
+      }
+    }
+  }
+
   const SimplifyQuery Q = SQ.getWithInstruction(&CxtI);
   if (Value *V = foldICmpWithLowBitMaskedVal(Pred, Op0, Op1, Q, *this))
     return replaceInstUsesWith(CxtI, V);
