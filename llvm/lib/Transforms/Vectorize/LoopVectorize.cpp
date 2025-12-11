@@ -8637,7 +8637,7 @@ VPlanPtr LoopVectorizationPlanner::tryToBuildVPlanWithVPRecipes(
 
   // Create whole-vector selects for find-last recurrences.
   if (!VPlanTransforms::runPass(VPlanTransforms::handleFindLastReductions,
-                                *Plan, RecipeBuilder))
+                                *Plan))
     return nullptr;
 
   // Transform recipes to abstract recipes if it is legal and beneficial and
@@ -10218,11 +10218,9 @@ bool LoopVectorizePass::processLoop(Loop *L) {
         return RecurrenceDescriptor::isFindLastRecurrenceKind(
             RdxDesc.getRecurrenceKind());
       })) {
-    LLVM_DEBUG(dbgs() << "LV: Not interleaving without vectorization due "
-                      << "to FindLast reduction.\n");
+    LLVM_DEBUG(dbgs() << "LV: Not interleaving due to FindLast reduction.\n");
     IntDiagMsg = {"FindLastPreventsScalarInterleaving",
-                  "Unable to interleave without vectorization due to FindLast "
-                  "reduction."};
+                  "Unable to interleave due to FindLast reduction."};
     InterleaveLoop = false;
     IC = 1;
   }
