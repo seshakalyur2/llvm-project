@@ -224,6 +224,15 @@ void CFGuardImpl::insertCFGuardDispatch(CallBase *CB) {
   // Change the target of the call to be the guard dispatch function.
   NewCB->setCalledOperand(GuardDispatchLoad);
 
+  // Import call optimization requires that CFG functions are never called via
+  // a register, but there are some cases with tail call optimization where the
+  // optimizer doesn't fold the load into the call. So, for now, if the original
+  // called operand was a load, disable tail call optimization.
+  CallInst *NewCI = dyn_cast<CallInst>(NewCB);
+  if (NewCI && (isa<LoadInst>(CalledOperand) || !NewCI->arg_empty()) &&
+      CB->getModule()->getModuleFlag("import-call-optimization"))
+    NewCI->setTailCall(false);
+
   // Replace the original call/invoke with the new instruction.
   CB->replaceAllUsesWith(NewCB);
 
