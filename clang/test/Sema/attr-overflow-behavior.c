@@ -220,3 +220,9 @@ void test_incompatible_obt_assignment() {
   trap_var = wrap_var; // expected-error {{assigning to '__ob_trap int' from '__ob_wrap int' with incompatible overflow behavior types ('__ob_trap' and '__ob_wrap')}}
   wrap_var = trap_var; // expected-error {{assigning to '__ob_wrap int' from '__ob_trap int' with incompatible overflow behavior types ('__ob_wrap' and '__ob_trap')}}
 }
+
+void test_signedness_differences(long long __ob_trap a,
+                                 unsigned long __ob_trap b) {
+  (void)(a + b); // OK
+}
+
