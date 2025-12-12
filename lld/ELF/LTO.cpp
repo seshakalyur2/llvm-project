@@ -195,10 +195,10 @@ BitcodeCompiler::BitcodeCompiler(Ctx &ctx) : ctx(ctx) {
         ctx.arg.thinLTOEmitImportsFiles);
   }
 
-  constexpr llvm::lto::LTO::LTOKind ltoModes[3] = {
-      llvm::lto::LTO::LTOKind::LTOK_UnifiedThin,
-      llvm::lto::LTO::LTOKind::LTOK_UnifiedRegular,
-      llvm::lto::LTO::LTOKind::LTOK_Default};
+  constexpr llvm::lto::LTO::LTOKind ltoModes[3] =
+    {llvm::lto::LTO::LTOKind::LTOK_UnifiedThin,
+     llvm::lto::LTO::LTOKind::LTOK_UnifiedRegular,
+     llvm::lto::LTO::LTOKind::LTOK_Default};
   ltoObj = std::make_unique<lto::LTO>(createConfig(ctx), backend,
                                       ctx.arg.ltoPartitions,
                                       ltoModes[ctx.arg.ltoKind]);
