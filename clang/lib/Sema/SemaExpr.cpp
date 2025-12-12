@@ -9601,7 +9601,7 @@ AssignConvertType Sema::CheckAssignmentConstraints(QualType LHSType,
     Kind = CK_NoOp;
     return AssignConvertType::IncompatibleOBTKinds;
   case ASTContext::OBTAssignResult::Discards:
-    Kind = CK_IntegralCast;
+    Kind = LHSType->isBooleanType() ? CK_IntegralToBoolean : CK_IntegralCast;
     return AssignConvertType::CompatibleOBTDiscards;
   case ASTContext::OBTAssignResult::Compatible:
   case ASTContext::OBTAssignResult::NotApplicable:

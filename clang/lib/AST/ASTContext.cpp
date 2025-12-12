@@ -5754,6 +5754,8 @@ QualType ASTContext::getOverflowBehaviorType(const OverflowBehaviorAttr *Attr,
 QualType ASTContext::getOverflowBehaviorType(
     OverflowBehaviorType::OverflowBehaviorKind Kind,
     QualType Underlying) const {
+  assert(!Underlying->isOverflowBehaviorType() &&
+         "Cannot have underlying types that are themselves OBTs");
   llvm::FoldingSetNodeID ID;
   OverflowBehaviorType::Profile(ID, Underlying, Kind);
   void *InsertPos = nullptr;
