@@ -226,3 +226,19 @@ void test_signedness_differences(long long __ob_trap a,
   (void)(a + b); // OK
 }
 
+typedef unsigned long __ob_trap size_t_trap;
+void takes_three_ints(int, int, int);
+void test_explicit_cast_to_function_arg(void) {
+  // expected-warning@+1 {{passing argument of type 'size_t_trap' (aka '__ob_trap unsigned long') to parameter of type 'int' discards overflow behavior at function boundary}}
+  takes_three_ints(0, 0, (size_t_trap)0);
+}
+
+_Bool test_obt_to_bool_conversion(size_t_trap a) {
+  return a; // expected-warning {{implicit conversion from 'size_t_trap' (aka '__ob_trap unsigned long') to '_Bool' discards overflow behavior}}
+}
+
+void takes_obt_param(size_t_trap);
+void test_int_literal_to_obt_param(void) {
+  takes_obt_param(0);
+  takes_obt_param(42);
+}

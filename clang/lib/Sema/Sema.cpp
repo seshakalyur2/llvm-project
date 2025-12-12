@@ -842,9 +842,6 @@ ExprResult Sema::ImpCastExprToType(Expr *E, QualType Ty,
     }
   }
 
-  // Propagate overflow behavior type annotations through implicit casts If the
-  // source expression has an OBT annotation and we're doing an integral cast,
-  // preserve the OBT on the target type (unless target already has one).
   bool IsExplicitCast = isa<CStyleCastExpr>(E) || isa<CXXStaticCastExpr>(E) ||
                         isa<CXXFunctionalCastExpr>(E);
 
