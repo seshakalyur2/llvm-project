@@ -6,6 +6,7 @@ add_clang_library(MLIRCIRTransforms
   LoweringPrepare.cpp
   LoweringPrepareItaniumCXXABI.cpp
   GotoSolver.cpp
+  LibOpt.cpp
 
   DEPENDS
   MLIRCIRPassIncGen
