@@ -3249,6 +3249,25 @@ mlir::LogicalResult CIRToLLVMGetMemberOpLowering::matchAndRewrite(
   }
 }
 
+mlir::LogicalResult CIRToLLVMGetMemberValueOpLowering::matchAndRewrite(
+    cir::GetMemberValueOp op, OpAdaptor adaptor,
+    mlir::ConversionPatternRewriter &rewriter) const {
+  mlir::Type llResTy = getTypeConverter()->convertType(op.getType());
+  const auto recordTy = mlir::cast<cir::RecordType>(op.getRec().getType());
+  assert(recordTy && "expected record type");
+
+  switch (recordTy.getKind()) {
+  case cir::RecordType::Class:
+  case cir::RecordType::Struct: {
+    rewriter.replaceOpWithNewOp<mlir::LLVM::ExtractValueOp>(
+        op, llResTy, adaptor.getRec(), op.getIndex());
+    return mlir::success();
+  }
+  case cir::RecordType::Union:
+    return op->emitError() << "cannot get member of union";
+  }
+}
+
 mlir::LogicalResult CIRToLLVMGetRuntimeMemberOpLowering::matchAndRewrite(
     cir::GetRuntimeMemberOp op, OpAdaptor adaptor,
     mlir::ConversionPatternRewriter &rewriter) const {
