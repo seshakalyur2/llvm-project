@@ -278,11 +278,12 @@ TEST(LlvmLibcTreeWalk, InOrderTraversal) {
       build_tree([](int x) { return stride(x, 1007); }, TEST_SIZE, compare);
   int data[TEST_SIZE];
   int counter = 0;
-  WeakAVLNode::walk(root, [&](WeakAVLNode *node, WeakAVLNode::WalkType type) {
-    if (type == WeakAVLNode::WalkType::InOrder ||
-        type == WeakAVLNode::WalkType::Leaf)
-      data[counter++] = node->get_data();
-  });
+  WeakAVLNode::walk(
+      root, [&](const WeakAVLNode *node, WeakAVLNode::WalkType type, int) {
+        if (type == WeakAVLNode::WalkType::InOrder ||
+            type == WeakAVLNode::WalkType::Leaf)
+          data[counter++] = node->get_data();
+      });
 
   for (int i = 0; i < TEST_SIZE; ++i)
     ASSERT_EQ(data[i], i);
