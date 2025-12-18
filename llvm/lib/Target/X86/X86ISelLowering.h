@@ -93,6 +93,7 @@ namespace llvm {
     // Pseudo for a call to an imported function to ensure the correct machine
     // instruction is emitted for Import Call Optimization.
     IMP_CALL,
+    IMP_TC_RETURN,
 
     /// X86 compare and logical compare instructions.
     CMP,
