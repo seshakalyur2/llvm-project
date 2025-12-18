@@ -164,6 +164,8 @@ Changes to the Windows Target
 -----------------------------
 
 * `-fpseudo-probe-for-profiling` is now supported for COFF.
+* The `.seh_startchained` and `.seh_endchained` assembly instructions have been removed and replaced
+  with a new `.seh_splitchained` instruction.
 
 Changes to the X86 Backend
 --------------------------
