@@ -223,6 +223,8 @@ public:
 
   const llvm::opt::ArgStringList &getArguments() const { return Arguments; }
 
+  llvm::opt::ArgStringList &getArguments() { return Arguments; }
+
   const std::vector<InputInfo> &getInputInfos() const { return InputInfoList; }
 
   const std::vector<std::string> &getOutputFilenames() const {
@@ -237,6 +239,10 @@ protected:
   /// Optionally print the filenames to be compiled
   void PrintFileNames() const;
 };
+
+/// Constructs the full frontend command line, including executable, for the
+/// given driver \c Job.
+SmallVector<std::string, 0> buildCommandLine(const Command &Job);
 
 /// Use the CC1 tool callback when available, to avoid creating a new process
 class CC1Command : public Command {
@@ -278,6 +284,9 @@ public:
   void clear();
 
   const list_type &getJobs() const { return Jobs; }
+
+  // Returns and transfers ownership of all jobs, leaving this list empty.
+  list_type takeJobs() { return std::exchange(Jobs, {}); };
 
   bool empty() const { return Jobs.empty(); }
   size_type size() const { return Jobs.size(); }

@@ -387,6 +387,16 @@ int Command::Execute(ArrayRef<std::optional<StringRef>> Redirects,
                                    ErrMsg, ExecutionFailed, &ProcStat);
 }
 
+SmallVector<std::string, 0> driver::buildCommandLine(const Command &Job) {
+  const auto &JobArgs = Job.getArguments();
+  SmallVector<std::string, 0> Out;
+  Out.reserve(JobArgs.size() + 1);
+  Out.emplace_back(Job.getExecutable());
+  for (const auto &Arg : JobArgs)
+    Out.emplace_back(Arg);
+  return Out;
+}
+
 CC1Command::CC1Command(const Action &Source, const Tool &Creator,
                        ResponseFileSupport ResponseSupport,
                        const char *Executable,
