@@ -1975,6 +1975,11 @@ convertOmpTeams(omp::TeamsOp op, llvm::IRBuilderBase &builder,
         "Lowering of num_teams with dims modifier is not yet implemented.");
   }
 
+  if (op.hasThreadLimitDimsModifier()) {
+    return op.emitError(
+        "Lowering of thread_limit with dims modifier is not yet implemented.");
+  }
+
   DenseMap<Value, llvm::Value *> reductionVariableMap;
   unsigned numReductionVars = op.getNumReductionVars();
   SmallVector<omp::DeclareReductionOp> reductionDecls;
@@ -2021,7 +2026,7 @@ convertOmpTeams(omp::TeamsOp op, llvm::IRBuilderBase &builder,
     numTeamsUpper = moduleTranslation.lookupValue(numTeamsUpperVar);
 
   llvm::Value *threadLimit = nullptr;
-  if (Value threadLimitVar = op.getThreadLimit())
+  if (Value threadLimitVar = op.getThreadLimitDimensionValue(0))
     threadLimit = moduleTranslation.lookupValue(threadLimitVar);
 
   llvm::Value *ifExpr = nullptr;
@@ -5646,11 +5651,14 @@ extractHostEvalClauses(omp::TargetOp targetOp, Value &numThreads,
             assert(!teamsOp.hasNumTeamsDimsModifier() &&
                    "Lowering of num_teams with dims modifier is not yet "
                    "implemented.");
+            assert(!teamsOp.hasThreadLimitDimsModifier() &&
+                   "Lowering of thread_limit with dims modifier is not yet "
+                   "implemented.");
             if (teamsOp.getNumTeamsLower() == blockArg)
               numTeamsLower = hostEvalVar;
             else if (teamsOp.getNumTeamsUpper() == blockArg)
               numTeamsUpper = hostEvalVar;
-            else if (teamsOp.getThreadLimit() == blockArg)
+            else if (teamsOp.getThreadLimitDimensionValue(0) == blockArg)
               threadLimit = hostEvalVar;
             else
               llvm_unreachable("unsupported host_eval use");
@@ -5772,9 +5780,12 @@ initTargetDefaultAttrs(omp::TargetOp targetOp, Operation *capturedOp,
       assert(
           !teamsOp.hasNumTeamsDimsModifier() &&
           "Lowering of num_teams with dims modifier is not yet implemented.");
+      assert(!teamsOp.hasThreadLimitDimsModifier() &&
+             "Lowering of thread_limit with dims modifier is not yet "
+             "implemented.");
       numTeamsLower = teamsOp.getNumTeamsLower();
       numTeamsUpper = teamsOp.getNumTeamsUpper();
-      threadLimit = teamsOp.getThreadLimit();
+      threadLimit = teamsOp.getThreadLimitDimensionValue(0);
     }
 
     if (auto parallelOp = castOrGetParentOfType<omp::ParallelOp>(capturedOp))
@@ -5819,7 +5830,8 @@ initTargetDefaultAttrs(omp::TargetOp targetOp, Operation *capturedOp,
 
   // Extract 'thread_limit' clause from 'target' and 'teams' directives.
   int32_t targetThreadLimitVal = -1, teamsThreadLimitVal = -1;
-  setMaxValueFromClause(targetOp.getThreadLimit(), targetThreadLimitVal);
+  setMaxValueFromClause(targetOp.getThreadLimitDimensionValue(0),
+                        targetThreadLimitVal);
   setMaxValueFromClause(threadLimit, teamsThreadLimitVal);
 
   // Extract 'max_threads' clause from 'parallel' or set to 1 if it's SIMD.
@@ -5898,7 +5910,7 @@ initTargetRuntimeAttrs(llvm::IRBuilderBase &builder,
                          teamsThreadLimit, &lowerBounds, &upperBounds, &steps);
 
   // TODO: Handle constant 'if' clauses.
-  if (Value targetThreadLimit = targetOp.getThreadLimit())
+  if (Value targetThreadLimit = targetOp.getThreadLimitDimensionValue(0))
     attrs.TargetThreadLimit.front() =
         moduleTranslation.lookupValue(targetThreadLimit);
 

@@ -2244,8 +2244,20 @@ void TargetOp::build(OpBuilder &builder, OperationState &state,
                   /*in_reduction_syms=*/nullptr, clauses.isDevicePtrVars,
                   clauses.mapVars, clauses.nowait, clauses.privateVars,
                   makeArrayAttr(ctx, clauses.privateSyms),
-                  clauses.privateNeedsBarrier, clauses.threadLimit,
+                  clauses.privateNeedsBarrier, clauses.threadLimitNumDims,
+                  clauses.threadLimitDimsValues,
                   /*private_maps=*/nullptr);
+}
+
+// helper for thread_limit clause restrictions
+static LogicalResult
+verifyThreadLimitClause(Operation *op,
+                        std::optional<IntegerAttr> threadLimitNumDims,
+                        OperandRange threadLimitDimsValues) {
+  if (failed(verifyDimsModifier(op, threadLimitNumDims, threadLimitDimsValues)))
+    return failure();
+
+  return success();
 }
 
 LogicalResult TargetOp::verify() {
@@ -2257,6 +2269,10 @@ LogicalResult TargetOp::verify() {
     return failure();
 
   if (failed(verifyMapClause(*this, getMapVars())))
+    return failure();
+
+  if (failed(verifyThreadLimitClause(*this, getThreadLimitNumDimsAttr(),
+                                     getThreadLimitDimsValues())))
     return failure();
 
   return verifyPrivateVarsMapping(*this);
@@ -2274,10 +2290,9 @@ LogicalResult TargetOp::verifyRegions() {
        cast<BlockArgOpenMPOpInterface>(getOperation()).getHostEvalBlockArgs()) {
     for (Operation *user : hostEvalArg.getUsers()) {
       if (auto teamsOp = dyn_cast<TeamsOp>(user)) {
-        if (llvm::is_contained({teamsOp.getNumTeamsLower(),
-                                teamsOp.getNumTeamsUpper(),
-                                teamsOp.getThreadLimit()},
-                               hostEvalArg))
+        if (teamsOp.getNumTeamsLower() == hostEvalArg ||
+            teamsOp.getNumTeamsUpper() == hostEvalArg ||
+            llvm::is_contained(teamsOp.getThreadLimitDimsValues(), hostEvalArg))
           continue;
 
         return emitOpError() << "host_eval argument only legal as 'num_teams' "
@@ -2658,15 +2673,16 @@ void TeamsOp::build(OpBuilder &builder, OperationState &state,
                     const TeamsOperands &clauses) {
   MLIRContext *ctx = builder.getContext();
   // TODO Store clauses in op: privateVars, privateSyms, privateNeedsBarrier
-  TeamsOp::build(
-      builder, state, clauses.allocateVars, clauses.allocatorVars,
-      clauses.ifExpr, clauses.numTeamsNumDims, clauses.numTeamsDimsValues,
-      clauses.numTeamsLower, clauses.numTeamsUpper,
-      /*private_vars=*/{}, /*private_syms=*/nullptr,
-      /*private_needs_barrier=*/nullptr, clauses.reductionMod,
-      clauses.reductionVars,
-      makeDenseBoolArrayAttr(ctx, clauses.reductionByref),
-      makeArrayAttr(ctx, clauses.reductionSyms), clauses.threadLimit);
+  TeamsOp::build(builder, state, clauses.allocateVars, clauses.allocatorVars,
+                 clauses.ifExpr, clauses.numTeamsNumDims,
+                 clauses.numTeamsDimsValues, clauses.numTeamsLower,
+                 clauses.numTeamsUpper,
+                 /*private_vars=*/{}, /*private_syms=*/nullptr,
+                 /*private_needs_barrier=*/nullptr, clauses.reductionMod,
+                 clauses.reductionVars,
+                 makeDenseBoolArrayAttr(ctx, clauses.reductionByref),
+                 makeArrayAttr(ctx, clauses.reductionSyms),
+                 clauses.threadLimitNumDims, clauses.threadLimitDimsValues);
 }
 
 // Helper: Verify num_teams clause
@@ -2725,6 +2741,11 @@ LogicalResult TeamsOp::verify() {
   if (getAllocateVars().size() != getAllocatorVars().size())
     return emitError(
         "expected equal sizes for allocate and allocator variables");
+
+  // Check for thread_limit clause restrictions
+  if (failed(verifyThreadLimitClause(*this, getThreadLimitNumDimsAttr(),
+                                     getThreadLimitDimsValues())))
+    return failure();
 
   return verifyReductionVarList(*this, getReductionSyms(), getReductionVars(),
                                 getReductionByref());
@@ -4650,6 +4671,37 @@ static void printNumTeamsClause(OpAsmPrinter &p, Operation *op,
       p << " : " << upperBoundType;
     }
   }
+}
+
+//===----------------------------------------------------------------------===//
+// Parser and printer for thread_limit clause
+//===----------------------------------------------------------------------===//
+static ParseResult
+parseThreadLimitClause(OpAsmParser &parser, IntegerAttr &dimsAttr,
+                       SmallVectorImpl<OpAsmParser::UnresolvedOperand> &values,
+                       SmallVectorImpl<Type> &types) {
+  // Try parsing with dims modifier: dims(N): values : type
+  if (succeeded(parseDimsModifierWithValues(parser, dimsAttr, values, types))) {
+    return success();
+  }
+
+  // Without dims modifier: value : type
+  OpAsmParser::UnresolvedOperand singleValue;
+  Type singleType;
+  if (parser.parseOperand(singleValue) || parser.parseColon() ||
+      parser.parseType(singleType)) {
+    return failure();
+  }
+  values.push_back(singleValue);
+  types.push_back(singleType);
+  return success();
+}
+
+static void printThreadLimitClause(OpAsmPrinter &p, Operation *op,
+                                   IntegerAttr dimsAttr, OperandRange values,
+                                   TypeRange types) {
+  // Multidimensional: dims(N): values : type
+  printDimsModifierWithValues(p, dimsAttr, values, types);
 }
 
 #define GET_ATTRDEF_CLASSES
