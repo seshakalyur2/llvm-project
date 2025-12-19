@@ -2888,7 +2888,10 @@ convertOmpParallel(omp::ParallelOp opInst, llvm::IRBuilderBase &builder,
   if (auto ifVar = opInst.getIfExpr())
     ifCond = moduleTranslation.lookupValue(ifVar);
   llvm::Value *numThreads = nullptr;
-  if (auto numThreadsVar = opInst.getNumThreads())
+  // num_threads dims and values are not yet supported
+  assert(!opInst.hasNumThreadsDimsModifier() &&
+         "Lowering of num_threads with dims modifier is not yet implemented.");
+  if (auto numThreadsVar = opInst.getNumThreadsDimsValue(0))
     numThreads = moduleTranslation.lookupValue(numThreadsVar);
   auto pbKind = llvm::omp::OMP_PROC_BIND_default;
   if (auto bind = opInst.getProcBindKind())
@@ -5656,7 +5659,11 @@ extractHostEvalClauses(omp::TargetOp targetOp, Value &numThreads,
               llvm_unreachable("unsupported host_eval use");
           })
           .Case([&](omp::ParallelOp parallelOp) {
-            if (parallelOp.getNumThreads() == blockArg)
+            // num_threads dims and values are not yet supported
+            assert(!parallelOp.hasNumThreadsDimsModifier() &&
+                   "Lowering of num_threads with dims modifier is not yet "
+                   "implemented.");
+            if (parallelOp.getNumThreadsDimsValue(0) == blockArg)
               numThreads = hostEvalVar;
             else
               llvm_unreachable("unsupported host_eval use");
@@ -5777,8 +5784,13 @@ initTargetDefaultAttrs(omp::TargetOp targetOp, Operation *capturedOp,
       threadLimit = teamsOp.getThreadLimit();
     }
 
-    if (auto parallelOp = castOrGetParentOfType<omp::ParallelOp>(capturedOp))
-      numThreads = parallelOp.getNumThreads();
+    if (auto parallelOp = castOrGetParentOfType<omp::ParallelOp>(capturedOp)) {
+      // num_threads dims and values are not yet supported
+      assert(
+          !parallelOp.hasNumThreadsDimsModifier() &&
+          "Lowering of num_threads with dims modifier is not yet implemented.");
+      numThreads = parallelOp.getNumThreadsDimsValue(0);
+    }
   }
 
   // Handle clauses impacting the number of teams.
