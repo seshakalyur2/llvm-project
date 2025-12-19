@@ -97,6 +97,17 @@ VPValue *VPPredicator::createEdgeMask(VPBasicBlock *Src, VPBasicBlock *Dst) {
 
   VPValue *SrcMask = getBlockInMask(Src);
 
+  // If we see an EarlyExit, predicate all successors with its mask.
+  if (!Src->empty() &&
+      match(&Src->back(),
+            m_VPInstruction<VPInstruction::EarlyExit>(m_VPValue(EdgeMask)))) {
+    assert(Src->getSingleSuccessor() && "EarlyExit has multiple successors?");
+    if (SrcMask)
+      EdgeMask = Builder.createLogicalAnd(SrcMask, EdgeMask);
+    Src->back().eraseFromParent();
+    return setEdgeMask(Src, Dst, EdgeMask);
+  }
+
   // If there's a single successor, there's no terminator recipe.
   if (Src->getNumSuccessors() == 1)
     return setEdgeMask(Src, Dst, SrcMask);

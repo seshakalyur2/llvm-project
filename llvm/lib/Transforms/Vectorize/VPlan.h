@@ -1134,6 +1134,9 @@ public:
     ResumeForEpilogue,
     /// Returns the value for vscale.
     VScale,
+    /// Used to tell VPlanPredicator when to predicate early exit control
+    /// flow. Removed during introduceMasksAndLinearize.
+    EarlyExit,
     OpsEnd = VScale,
   };
 
@@ -1215,6 +1218,7 @@ public:
     case Instruction::AtomicRMW:
     case VPInstruction::BranchOnCond:
     case VPInstruction::BranchOnCount:
+    case VPInstruction::EarlyExit:
       return false;
     default:
       return true;
