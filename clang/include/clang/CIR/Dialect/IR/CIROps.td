@@ -4082,6 +4082,7 @@ def CIR_BaseDataMemberOp : CIR_Op<"base_data_member", [Pure]> {
   }];
 
   let hasVerifier = 1;
+  let hasLLVMLowering = false;
 }
 
 def CIR_DerivedDataMemberOp : CIR_Op<"derived_data_member", [Pure]> {
@@ -4106,6 +4107,7 @@ def CIR_DerivedDataMemberOp : CIR_Op<"derived_data_member", [Pure]> {
   }];
 
   let hasVerifier = 1;
+  let hasLLVMLowering = false;
 }
 
 //===----------------------------------------------------------------------===//
