@@ -58,6 +58,7 @@ public:
 
 CIR_CXXABI_LOWERING_PATTERN(CIRAllocaOpABILowering, cir::AllocaOp);
 CIR_CXXABI_LOWERING_PATTERN(CIRConstantOpABILowering, cir::ConstantOp);
+CIR_CXXABI_LOWERING_PATTERN(CIRCmpOpABILowering, cir::CmpOp);
 CIR_CXXABI_LOWERING_PATTERN(CIRFuncOpABILowering, cir::FuncOp);
 CIR_CXXABI_LOWERING_PATTERN(CIRGetRuntimeMemberOpABILowering,
                             cir::GetRuntimeMemberOp);
@@ -86,7 +87,7 @@ public:
   matchAndRewrite(mlir::Operation *op, llvm::ArrayRef<mlir::Value> operands,
                   mlir::ConversionPatternRewriter &rewriter) const override {
     // Do not match on operations that have dedicated ABI lowering rewrite rules
-    if (llvm::isa<cir::AllocaOp, cir::ConstantOp, cir::FuncOp,
+    if (llvm::isa<cir::AllocaOp, cir::ConstantOp, cir::CmpOp, cir::FuncOp,
                   cir::GetRuntimeMemberOp, cir::GlobalOp>(op))
       return mlir::failure();
 
@@ -172,6 +173,21 @@ mlir::LogicalResult CIRConstantOpABILowering::matchAndRewrite(
   }
 
   llvm_unreachable("constant operand is not an CXXABI-dependent type");
+}
+
+mlir::LogicalResult CIRCmpOpABILowering::matchAndRewrite(
+    cir::CmpOp op, OpAdaptor adaptor,
+    mlir::ConversionPatternRewriter &rewriter) const {
+  mlir::Type type = op.getLhs().getType();
+  assert((mlir::isa<cir::DataMemberType>(type)) &&
+         "input to cmp in ABI lowering must be a data member");
+
+  assert(!cir::MissingFeatures::methodType());
+  mlir::Value loweredResult = lowerModule->getCXXABI().lowerDataMemberCmp(
+      op, adaptor.getLhs(), adaptor.getRhs(), rewriter);
+
+  rewriter.replaceOp(op, loweredResult);
+  return mlir::success();
 }
 
 mlir::LogicalResult CIRFuncOpABILowering::matchAndRewrite(
@@ -344,6 +360,7 @@ void CXXABILoweringPass::runOnOperation() {
       // clang-format off
       CIRAllocaOpABILowering,
       CIRConstantOpABILowering,
+      CIRCmpOpABILowering,
       CIRFuncOpABILowering,
       CIRGetRuntimeMemberOpABILowering,
       CIRGlobalOpABILowering
