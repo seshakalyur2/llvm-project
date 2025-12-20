@@ -38,6 +38,8 @@ Breaking changes
 COFF Improvements
 -----------------
 
+* New flag ``-prefetch-inputs`` can improve link times if (some) input files were not in the Windows cache.
+
 MinGW Improvements
 ------------------
 
