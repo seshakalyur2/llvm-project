@@ -701,11 +701,11 @@ define void @test_build_vector_i8(ptr %ret_ptr, i8 %a, i8 %b, i8 %c, i8 %d, i8 %
 ; CHECK-LABEL: test_build_vector_i8:
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    lbu t0, 0(sp)
+; CHECK-NEXT:    ppaire.b a7, a7, t0
 ; CHECK-NEXT:    ppaire.b a5, a5, a6
 ; CHECK-NEXT:    ppaire.b a3, a3, a4
 ; CHECK-NEXT:    ppaire.b a1, a1, a2
-; CHECK-NEXT:    ppaire.b a2, a7, t0
-; CHECK-NEXT:    ppaire.h a2, a5, a2
+; CHECK-NEXT:    ppaire.h a2, a5, a7
 ; CHECK-NEXT:    ppaire.h a1, a1, a3
 ; CHECK-NEXT:    pack a1, a1, a2
 ; CHECK-NEXT:    sd a1, 0(a0)
@@ -908,11 +908,11 @@ define void @test_psll_ws_vec_shamt(ptr %ret_ptr, ptr %a_ptr, ptr %shamt_ptr) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    ld a1, 0(a1)
 ; CHECK-NEXT:    ld a2, 0(a2)
-; CHECK-NEXT:    sllw a3, a1, a2
-; CHECK-NEXT:    srli a2, a2, 32
-; CHECK-NEXT:    srli a1, a1, 32
+; CHECK-NEXT:    srli a3, a2, 32
+; CHECK-NEXT:    srli a4, a1, 32
 ; CHECK-NEXT:    sllw a1, a1, a2
-; CHECK-NEXT:    pack a1, a3, a1
+; CHECK-NEXT:    sllw a2, a4, a3
+; CHECK-NEXT:    pack a1, a1, a2
 ; CHECK-NEXT:    sd a1, 0(a0)
 ; CHECK-NEXT:    ret
   %a = load <2 x i32>, ptr %a_ptr
@@ -960,11 +960,11 @@ define void @test_psrl_ws_vec_shamt(ptr %ret_ptr, ptr %a_ptr, ptr %shamt_ptr) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    ld a1, 0(a1)
 ; CHECK-NEXT:    ld a2, 0(a2)
-; CHECK-NEXT:    srlw a3, a1, a2
-; CHECK-NEXT:    srli a2, a2, 32
-; CHECK-NEXT:    srli a1, a1, 32
+; CHECK-NEXT:    srli a3, a2, 32
+; CHECK-NEXT:    srli a4, a1, 32
 ; CHECK-NEXT:    srlw a1, a1, a2
-; CHECK-NEXT:    pack a1, a3, a1
+; CHECK-NEXT:    srlw a2, a4, a3
+; CHECK-NEXT:    pack a1, a1, a2
 ; CHECK-NEXT:    sd a1, 0(a0)
 ; CHECK-NEXT:    ret
   %a = load <2 x i32>, ptr %a_ptr
@@ -980,11 +980,11 @@ define void @test_psra_ws_vec_shamt(ptr %ret_ptr, ptr %a_ptr, ptr %shamt_ptr) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    ld a1, 0(a1)
 ; CHECK-NEXT:    ld a2, 0(a2)
-; CHECK-NEXT:    sraw a3, a1, a2
-; CHECK-NEXT:    srli a2, a2, 32
-; CHECK-NEXT:    srli a1, a1, 32
+; CHECK-NEXT:    srli a3, a2, 32
+; CHECK-NEXT:    srli a4, a1, 32
 ; CHECK-NEXT:    sraw a1, a1, a2
-; CHECK-NEXT:    pack a1, a3, a1
+; CHECK-NEXT:    sraw a2, a4, a3
+; CHECK-NEXT:    pack a1, a1, a2
 ; CHECK-NEXT:    sd a1, 0(a0)
 ; CHECK-NEXT:    ret
   %a = load <2 x i32>, ptr %a_ptr
