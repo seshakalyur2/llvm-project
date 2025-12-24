@@ -5,7 +5,7 @@
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testmsws(float %a) {
 entry:
-  %call = call float @llvm.floor.f32(float %a) nounwind readnone
+  %call = call float @llvm.floor.f32(float %a)
   %conv = fptosi float %call to i32
   ret i32 %conv
 }
@@ -15,7 +15,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testmsxs(float %a) {
 entry:
-  %call = call float @llvm.floor.f32(float %a) nounwind readnone
+  %call = call float @llvm.floor.f32(float %a)
   %conv = fptosi float %call to i64
   ret i64 %conv
 }
@@ -25,7 +25,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testmswd(double %a) {
 entry:
-  %call = call double @llvm.floor.f64(double %a) nounwind readnone
+  %call = call double @llvm.floor.f64(double %a)
   %conv = fptosi double %call to i32
   ret i32 %conv
 }
@@ -35,7 +35,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testmsxd(double %a) {
 entry:
-  %call = call double @llvm.floor.f64(double %a) nounwind readnone
+  %call = call double @llvm.floor.f64(double %a)
   %conv = fptosi double %call to i64
   ret i64 %conv
 }
@@ -45,7 +45,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testmuws(float %a) {
 entry:
-  %call = call float @llvm.floor.f32(float %a) nounwind readnone
+  %call = call float @llvm.floor.f32(float %a)
   %conv = fptoui float %call to i32
   ret i32 %conv
 }
@@ -55,7 +55,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testmuxs(float %a) {
 entry:
-  %call = call float @llvm.floor.f32(float %a) nounwind readnone
+  %call = call float @llvm.floor.f32(float %a)
   %conv = fptoui float %call to i64
   ret i64 %conv
 }
@@ -65,7 +65,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testmuwd(double %a) {
 entry:
-  %call = call double @llvm.floor.f64(double %a) nounwind readnone
+  %call = call double @llvm.floor.f64(double %a)
   %conv = fptoui double %call to i32
   ret i32 %conv
 }
@@ -75,7 +75,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testmuxd(double %a) {
 entry:
-  %call = call double @llvm.floor.f64(double %a) nounwind readnone
+  %call = call double @llvm.floor.f64(double %a)
   %conv = fptoui double %call to i64
   ret i64 %conv
 }
@@ -85,7 +85,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testpsws(float %a) {
 entry:
-  %call = call float @llvm.ceil.f32(float %a) nounwind readnone
+  %call = call float @llvm.ceil.f32(float %a)
   %conv = fptosi float %call to i32
   ret i32 %conv
 }
@@ -95,7 +95,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testpsxs(float %a) {
 entry:
-  %call = call float @llvm.ceil.f32(float %a) nounwind readnone
+  %call = call float @llvm.ceil.f32(float %a)
   %conv = fptosi float %call to i64
   ret i64 %conv
 }
@@ -105,7 +105,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testpswd(double %a) {
 entry:
-  %call = call double @llvm.ceil.f64(double %a) nounwind readnone
+  %call = call double @llvm.ceil.f64(double %a)
   %conv = fptosi double %call to i32
   ret i32 %conv
 }
@@ -115,7 +115,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testpsxd(double %a) {
 entry:
-  %call = call double @llvm.ceil.f64(double %a) nounwind readnone
+  %call = call double @llvm.ceil.f64(double %a)
   %conv = fptosi double %call to i64
   ret i64 %conv
 }
@@ -125,7 +125,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testpuws(float %a) {
 entry:
-  %call = call float @llvm.ceil.f32(float %a) nounwind readnone
+  %call = call float @llvm.ceil.f32(float %a)
   %conv = fptoui float %call to i32
   ret i32 %conv
 }
@@ -135,7 +135,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testpuxs(float %a) {
 entry:
-  %call = call float @llvm.ceil.f32(float %a) nounwind readnone
+  %call = call float @llvm.ceil.f32(float %a)
   %conv = fptoui float %call to i64
   ret i64 %conv
 }
@@ -145,7 +145,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testpuwd(double %a) {
 entry:
-  %call = call double @llvm.ceil.f64(double %a) nounwind readnone
+  %call = call double @llvm.ceil.f64(double %a)
   %conv = fptoui double %call to i32
   ret i32 %conv
 }
@@ -155,7 +155,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testpuxd(double %a) {
 entry:
-  %call = call double @llvm.ceil.f64(double %a) nounwind readnone
+  %call = call double @llvm.ceil.f64(double %a)
   %conv = fptoui double %call to i64
   ret i64 %conv
 }
@@ -165,7 +165,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testzsws(float %a) {
 entry:
-  %call = call float @llvm.trunc.f32(float %a) nounwind readnone
+  %call = call float @llvm.trunc.f32(float %a)
   %conv = fptosi float %call to i32
   ret i32 %conv
 }
@@ -175,7 +175,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testzsxs(float %a) {
 entry:
-  %call = call float @llvm.trunc.f32(float %a) nounwind readnone
+  %call = call float @llvm.trunc.f32(float %a)
   %conv = fptosi float %call to i64
   ret i64 %conv
 }
@@ -185,7 +185,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testzswd(double %a) {
 entry:
-  %call = call double @llvm.trunc.f64(double %a) nounwind readnone
+  %call = call double @llvm.trunc.f64(double %a)
   %conv = fptosi double %call to i32
   ret i32 %conv
 }
@@ -195,7 +195,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testzsxd(double %a) {
 entry:
-  %call = call double @llvm.trunc.f64(double %a) nounwind readnone
+  %call = call double @llvm.trunc.f64(double %a)
   %conv = fptosi double %call to i64
   ret i64 %conv
 }
@@ -205,7 +205,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testzuws(float %a) {
 entry:
-  %call = call float @llvm.trunc.f32(float %a) nounwind readnone
+  %call = call float @llvm.trunc.f32(float %a)
   %conv = fptoui float %call to i32
   ret i32 %conv
 }
@@ -215,7 +215,7 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testzuxs(float %a) {
 entry:
-  %call = call float @llvm.trunc.f32(float %a) nounwind readnone
+  %call = call float @llvm.trunc.f32(float %a)
   %conv = fptoui float %call to i64
   ret i64 %conv
 }
@@ -225,7 +225,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testzuwd(double %a) {
 entry:
-  %call = call double @llvm.trunc.f64(double %a) nounwind readnone
+  %call = call double @llvm.trunc.f64(double %a)
   %conv = fptoui double %call to i32
   ret i32 %conv
 }
@@ -235,7 +235,7 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testzuxd(double %a) {
 entry:
-  %call = call double @llvm.trunc.f64(double %a) nounwind readnone
+  %call = call double @llvm.trunc.f64(double %a)
   %conv = fptoui double %call to i64
   ret i64 %conv
 }
@@ -245,7 +245,17 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testasws(float %a) {
 entry:
-  %call = call float @llvm.round.f32(float %a) nounwind readnone
+  %call = call float @llvm.round.f32(float %a)
+  %conv = fptosi float %call to i32
+  ret i32 %conv
+}
+
+; CHECK-LABEL: testnsws:
+; CHECK: fcvtns w0, s0
+; CHECK-NOT: frintx {{s[0-9]+}}, s0
+define i32 @testnsws(float %a) {
+entry:
+  %call = call float @llvm.roundeven.f32(float %a)
   %conv = fptosi float %call to i32
   ret i32 %conv
 }
@@ -255,7 +265,17 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testasxs(float %a) {
 entry:
-  %call = call float @llvm.round.f32(float %a) nounwind readnone
+  %call = call float @llvm.round.f32(float %a)
+  %conv = fptosi float %call to i64
+  ret i64 %conv
+}
+
+; CHECK-LABEL: testnsxs:
+; CHECK: fcvtns x0, s0
+; CHECK-NOT: frintx {{s[0-9]+}}, s0
+define i64 @testnsxs(float %a) {
+entry:
+  %call = call float @llvm.roundeven.f32(float %a)
   %conv = fptosi float %call to i64
   ret i64 %conv
 }
@@ -265,7 +285,17 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testaswd(double %a) {
 entry:
-  %call = call double @llvm.round.f64(double %a) nounwind readnone
+  %call = call double @llvm.round.f64(double %a)
+  %conv = fptosi double %call to i32
+  ret i32 %conv
+}
+
+; CHECK-LABEL: testnswd:
+; CHECK: fcvtns w0, d0
+; CHECK-NOT: frintx {{d[0-9]+}}, d0
+define i32 @testnswd(double %a) {
+entry:
+  %call = call double @llvm.roundeven.f64(double %a)
   %conv = fptosi double %call to i32
   ret i32 %conv
 }
@@ -275,7 +305,17 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testasxd(double %a) {
 entry:
-  %call = call double @llvm.round.f64(double %a) nounwind readnone
+  %call = call double @llvm.round.f64(double %a)
+  %conv = fptosi double %call to i64
+  ret i64 %conv
+}
+
+; CHECK-LABEL: testnsxd:
+; CHECK: fcvtns x0, d0
+; CHECK-NOT: frintx {{d[0-9]+}}, d0
+define i64 @testnsxd(double %a) {
+entry:
+  %call = call double @llvm.roundeven.f64(double %a)
   %conv = fptosi double %call to i64
   ret i64 %conv
 }
@@ -285,7 +325,17 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i32 @testauws(float %a) {
 entry:
-  %call = call float @llvm.round.f32(float %a) nounwind readnone
+  %call = call float @llvm.round.f32(float %a)
+  %conv = fptoui float %call to i32
+  ret i32 %conv
+}
+
+; CHECK-LABEL: testnuws:
+; CHECK: fcvtnu w0, s0
+; CHECK-NOT: frintx {{s[0-9]+}}, s0
+define i32 @testnuws(float %a) {
+entry:
+  %call = call float @llvm.roundeven.f32(float %a)
   %conv = fptoui float %call to i32
   ret i32 %conv
 }
@@ -295,7 +345,17 @@ entry:
 ; CHECK-NOT: frintx {{s[0-9]+}}, s0
 define i64 @testauxs(float %a) {
 entry:
-  %call = call float @llvm.round.f32(float %a) nounwind readnone
+  %call = call float @llvm.round.f32(float %a)
+  %conv = fptoui float %call to i64
+  ret i64 %conv
+}
+
+; CHECK-LABEL: testnuxs:
+; CHECK: fcvtnu x0, s0
+; CHECK-NOT: frintx {{s[0-9]+}}, s0
+define i64 @testnuxs(float %a) {
+entry:
+  %call = call float @llvm.roundeven.f32(float %a)
   %conv = fptoui float %call to i64
   ret i64 %conv
 }
@@ -305,7 +365,17 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i32 @testauwd(double %a) {
 entry:
-  %call = call double @llvm.round.f64(double %a) nounwind readnone
+  %call = call double @llvm.round.f64(double %a)
+  %conv = fptoui double %call to i32
+  ret i32 %conv
+}
+
+; CHECK-LABEL: testnuwd:
+; CHECK: fcvtnu w0, d0
+; CHECK-NOT: frintx {{d[0-9]+}}, d0
+define i32 @testnuwd(double %a) {
+entry:
+  %call = call double @llvm.roundeven.f64(double %a)
   %conv = fptoui double %call to i32
   ret i32 %conv
 }
@@ -315,7 +385,17 @@ entry:
 ; CHECK-NOT: frintx {{d[0-9]+}}, d0
 define i64 @testauxd(double %a) {
 entry:
-  %call = call double @llvm.round.f64(double %a) nounwind readnone
+  %call = call double @llvm.round.f64(double %a)
+  %conv = fptoui double %call to i64
+  ret i64 %conv
+}
+
+; CHECK-LABEL: testnuxd:
+; CHECK: fcvtnu x0, d0
+; CHECK-NOT: frintx {{d[0-9]+}}, d0
+define i64 @testnuxd(double %a) {
+entry:
+  %call = call double @llvm.roundeven.f64(double %a)
   %conv = fptoui double %call to i64
   ret i64 %conv
 }
