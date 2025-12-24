@@ -20,7 +20,7 @@ static bool hasInlineAsmBrToSuccessor(MachineBasicBlock *MBB,
   if (!SuccMBB->isInlineAsmBrIndirectTarget())
     return false;
 
-  for (const MachineInstr &MI : *MBB)
+  for (const MachineInstr &MI : reverse(*MBB))
     if (MI.getOpcode() == TargetOpcode::INLINEASM_BR)
       return true;
   return false;
