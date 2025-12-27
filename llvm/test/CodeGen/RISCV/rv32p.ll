@@ -152,22 +152,8 @@ define i8 @sadd_i8(i8 %x, i8 %y) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slli a1, a1, 24
 ; CHECK-NEXT:    slli a0, a0, 24
-; CHECK-NEXT:    srai a1, a1, 24
+; CHECK-NEXT:    sadd a0, a0, a1
 ; CHECK-NEXT:    srai a0, a0, 24
-; CHECK-NEXT:    add a0, a0, a1
-; CHECK-NEXT:    li a1, 127
-; CHECK-NEXT:    bge a0, a1, .LBB13_3
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    li a1, -128
-; CHECK-NEXT:    bge a1, a0, .LBB13_4
-; CHECK-NEXT:  .LBB13_2:
-; CHECK-NEXT:    ret
-; CHECK-NEXT:  .LBB13_3:
-; CHECK-NEXT:    li a0, 127
-; CHECK-NEXT:    li a1, -128
-; CHECK-NEXT:    blt a1, a0, .LBB13_2
-; CHECK-NEXT:  .LBB13_4:
-; CHECK-NEXT:    li a0, -128
 ; CHECK-NEXT:    ret
   %a = call i8 @llvm.sadd.sat.i8(i8 %x, i8 %y)
   ret i8 %a
@@ -178,23 +164,8 @@ define i16 @sadd_i16(i16 %x, i16 %y) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slli a1, a1, 16
 ; CHECK-NEXT:    slli a0, a0, 16
-; CHECK-NEXT:    srai a1, a1, 16
+; CHECK-NEXT:    sadd a0, a0, a1
 ; CHECK-NEXT:    srai a0, a0, 16
-; CHECK-NEXT:    add a0, a0, a1
-; CHECK-NEXT:    lui a1, 8
-; CHECK-NEXT:    addi a1, a1, -1
-; CHECK-NEXT:    bge a0, a1, .LBB14_3
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    lui a1, 1048568
-; CHECK-NEXT:    bge a1, a0, .LBB14_4
-; CHECK-NEXT:  .LBB14_2:
-; CHECK-NEXT:    ret
-; CHECK-NEXT:  .LBB14_3:
-; CHECK-NEXT:    mv a0, a1
-; CHECK-NEXT:    lui a1, 1048568
-; CHECK-NEXT:    blt a1, a0, .LBB14_2
-; CHECK-NEXT:  .LBB14_4:
-; CHECK-NEXT:    lui a0, 1048568
 ; CHECK-NEXT:    ret
   %a = call i16 @llvm.sadd.sat.i16(i16 %x, i16 %y)
   ret i16 %a
@@ -203,16 +174,7 @@ define i16 @sadd_i16(i16 %x, i16 %y) {
 define i32 @sadd_i32(i32 %x, i32 %y) {
 ; CHECK-LABEL: sadd_i32:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    mv a2, a0
-; CHECK-NEXT:    add a0, a0, a1
-; CHECK-NEXT:    slt a2, a0, a2
-; CHECK-NEXT:    srli a1, a1, 31
-; CHECK-NEXT:    beq a1, a2, .LBB15_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    srai a0, a0, 31
-; CHECK-NEXT:    lui a1, 524288
-; CHECK-NEXT:    xor a0, a0, a1
-; CHECK-NEXT:  .LBB15_2:
+; CHECK-NEXT:    sadd a0, a0, a1
 ; CHECK-NEXT:    ret
   %a = call i32 @llvm.sadd.sat.i32(i32 %x, i32 %y)
   ret i32 %a
@@ -223,22 +185,8 @@ define i8 @ssub_i8(i8 %x, i8 %y) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slli a1, a1, 24
 ; CHECK-NEXT:    slli a0, a0, 24
-; CHECK-NEXT:    srai a1, a1, 24
+; CHECK-NEXT:    ssub a0, a0, a1
 ; CHECK-NEXT:    srai a0, a0, 24
-; CHECK-NEXT:    sub a0, a0, a1
-; CHECK-NEXT:    li a1, 127
-; CHECK-NEXT:    bge a0, a1, .LBB16_3
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    li a1, -128
-; CHECK-NEXT:    bge a1, a0, .LBB16_4
-; CHECK-NEXT:  .LBB16_2:
-; CHECK-NEXT:    ret
-; CHECK-NEXT:  .LBB16_3:
-; CHECK-NEXT:    li a0, 127
-; CHECK-NEXT:    li a1, -128
-; CHECK-NEXT:    blt a1, a0, .LBB16_2
-; CHECK-NEXT:  .LBB16_4:
-; CHECK-NEXT:    li a0, -128
 ; CHECK-NEXT:    ret
   %a = call i8 @llvm.ssub.sat.i8(i8 %x, i8 %y)
   ret i8 %a
@@ -249,23 +197,8 @@ define i16 @ssub_i16(i16 %x, i16 %y) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    slli a1, a1, 16
 ; CHECK-NEXT:    slli a0, a0, 16
-; CHECK-NEXT:    srai a1, a1, 16
+; CHECK-NEXT:    ssub a0, a0, a1
 ; CHECK-NEXT:    srai a0, a0, 16
-; CHECK-NEXT:    sub a0, a0, a1
-; CHECK-NEXT:    lui a1, 8
-; CHECK-NEXT:    addi a1, a1, -1
-; CHECK-NEXT:    bge a0, a1, .LBB17_3
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    lui a1, 1048568
-; CHECK-NEXT:    bge a1, a0, .LBB17_4
-; CHECK-NEXT:  .LBB17_2:
-; CHECK-NEXT:    ret
-; CHECK-NEXT:  .LBB17_3:
-; CHECK-NEXT:    mv a0, a1
-; CHECK-NEXT:    lui a1, 1048568
-; CHECK-NEXT:    blt a1, a0, .LBB17_2
-; CHECK-NEXT:  .LBB17_4:
-; CHECK-NEXT:    lui a0, 1048568
 ; CHECK-NEXT:    ret
   %a = call i16 @llvm.ssub.sat.i16(i16 %x, i16 %y)
   ret i16 %a
@@ -274,16 +207,7 @@ define i16 @ssub_i16(i16 %x, i16 %y) {
 define i32 @ssub_i32(i32 %x, i32 %y) {
 ; CHECK-LABEL: ssub_i32:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    mv a2, a0
-; CHECK-NEXT:    sgtz a3, a1
-; CHECK-NEXT:    sub a0, a0, a1
-; CHECK-NEXT:    slt a1, a0, a2
-; CHECK-NEXT:    beq a3, a1, .LBB18_2
-; CHECK-NEXT:  # %bb.1:
-; CHECK-NEXT:    srai a0, a0, 31
-; CHECK-NEXT:    lui a1, 524288
-; CHECK-NEXT:    xor a0, a0, a1
-; CHECK-NEXT:  .LBB18_2:
+; CHECK-NEXT:    ssub a0, a0, a1
 ; CHECK-NEXT:    ret
   %a = call i32 @llvm.ssub.sat.i32(i32 %x, i32 %y)
   ret i32 %a
@@ -325,10 +249,7 @@ define i16 @uadd_i16(i16 %x, i16 %y) {
 define i32 @uadd_i32(i32 %x, i32 %y) {
 ; CHECK-LABEL: uadd_i32:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    add a1, a0, a1
-; CHECK-NEXT:    sltu a0, a1, a0
-; CHECK-NEXT:    neg a0, a0
-; CHECK-NEXT:    or a0, a0, a1
+; CHECK-NEXT:    saddu a0, a0, a1
 ; CHECK-NEXT:    ret
   %a = call i32 @llvm.uadd.sat.i32(i32 %x, i32 %y)
   ret i32 %a
@@ -339,10 +260,7 @@ define i8 @usub_i8(i8 %x, i8 %y) {
 ; CHECK:       # %bb.0:
 ; CHECK-NEXT:    zext.b a1, a1
 ; CHECK-NEXT:    zext.b a0, a0
-; CHECK-NEXT:    sub a1, a0, a1
-; CHECK-NEXT:    sltu a0, a0, a1
-; CHECK-NEXT:    addi a0, a0, -1
-; CHECK-NEXT:    and a0, a0, a1
+; CHECK-NEXT:    ssubu a0, a0, a1
 ; CHECK-NEXT:    ret
   %a = call i8 @llvm.usub.sat.i8(i8 %x, i8 %y)
   ret i8 %a
@@ -355,10 +273,7 @@ define i16 @usub_i16(i16 %x, i16 %y) {
 ; CHECK-NEXT:    addi a2, a2, -1
 ; CHECK-NEXT:    and a1, a1, a2
 ; CHECK-NEXT:    and a0, a0, a2
-; CHECK-NEXT:    sub a1, a0, a1
-; CHECK-NEXT:    sltu a0, a0, a1
-; CHECK-NEXT:    addi a0, a0, -1
-; CHECK-NEXT:    and a0, a0, a1
+; CHECK-NEXT:    ssubu a0, a0, a1
 ; CHECK-NEXT:    ret
   %a = call i16 @llvm.usub.sat.i16(i16 %x, i16 %y)
   ret i16 %a
@@ -367,10 +282,7 @@ define i16 @usub_i16(i16 %x, i16 %y) {
 define i32 @usub_i32(i32 %x, i32 %y) {
 ; CHECK-LABEL: usub_i32:
 ; CHECK:       # %bb.0:
-; CHECK-NEXT:    sub a1, a0, a1
-; CHECK-NEXT:    sltu a0, a0, a1
-; CHECK-NEXT:    addi a0, a0, -1
-; CHECK-NEXT:    and a0, a0, a1
+; CHECK-NEXT:    ssubu a0, a0, a1
 ; CHECK-NEXT:    ret
   %a = call i32 @llvm.usub.sat.i32(i32 %x, i32 %y)
   ret i32 %a
