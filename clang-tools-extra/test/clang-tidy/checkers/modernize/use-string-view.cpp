@@ -57,15 +57,33 @@ std::string initList() {
   return {"list"};
 }
 
-std::string ctorReturn() {
+std::string ctorReturn(int i) {
 // CHECK-MESSAGES:[[@LINE-1]]:1: warning: consider using 'std::string_view' to avoid unnecessary copying and allocations [modernize-use-string-view]
-// CHECK-FIXES: std::string_view ctorReturn() {
-  return std::string();
+// CHECK-FIXES: std::string_view ctorReturn(int i) {
+  if( i == 42) {
+    do {
+      return std::string();
+// CHECK-FIXES: return {};
+    } while(true);
+  }
+  else {
+    for(int k = 0; k < 1000; k++)
+      if ( i > k ) {
+        return std::string();
+// CHECK-FIXES: return {};
+      }
+      else {
+        return "else";
+      }
+  }
+  return std::string{};
+// CHECK-FIXES: return {};
 }
 
 std::string ctorWithInitListReturn() {
 // CHECK-MESSAGES:[[@LINE-1]]:1: warning: consider using 'std::string_view' to avoid unnecessary copying and allocations [modernize-use-string-view]
 // CHECK-FIXES: std::string_view ctorWithInitListReturn() {
+// CHECK-FIXES: return {};
   return std::string{};
 }
 
@@ -382,4 +400,4 @@ std::string GetErrorString(const B& a) {
   std::string s("Cannot be string_view");
   return s;
 }
-}
+} // namespace TemplatedFunctions

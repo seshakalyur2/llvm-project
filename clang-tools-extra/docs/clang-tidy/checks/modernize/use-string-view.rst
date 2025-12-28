@@ -113,3 +113,18 @@ Options
    against only the type name (i.e. ``Type``).
 
    The default is {`toString$;ToString$;to_string$`}.
+
+
+.. option:: ReplacementStringViewClass
+
+   A semicolon-separated list of `string=string_view` pairs for replacing
+   ``string`` to ``string_view`` counterparts.
+
+    * ``key`` is one of {``string``, ``wstring``, ``u8string``, ``u16string``,
+       ``u32string``},
+    * value is the qualified name for the corresponding string view type, like
+       ``std:string_view`` or ``StringRef``.
+
+   The default is {`string=std::string_view;wstring=std::wstring_view;
+   u8string=std::u8string_view;u16string=std::u16string_view;
+   u32string=std::u32string_view`}.

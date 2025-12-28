@@ -265,6 +265,12 @@ New checks
   Finds virtual function overrides with different visibility than the function
   in the base class.
 
+- New :doc:`modernize-use-string-view
+  <clang-tidy/checks/modernize/use-string-view>` check.
+
+  Looks for functions returning ``std::[w|u8|u16|u32]string`` and suggests to
+  change it to ``std::[...]string_view`` for performance reasons if possible.
+
 - New :doc:`readability-inconsistent-ifelse-braces
   <clang-tidy/checks/readability/inconsistent-ifelse-braces>` check.
 
@@ -280,12 +286,6 @@ New checks
   <clang-tidy/checks/readability/redundant-typename>` check.
 
   Finds redundant uses of the ``typename`` keyword.
-
-- New :doc:`modernize-use-string-view
-  <clang-tidy/checks/modernize/use-string-view>` check.
-
-  Looks for functions returning ``std::[w|u8|u16|u32]string`` and suggests to
-  change it to ``std::[...]string_view`` for performance reasons if possible.
 
 New check aliases
 ^^^^^^^^^^^^^^^^^
