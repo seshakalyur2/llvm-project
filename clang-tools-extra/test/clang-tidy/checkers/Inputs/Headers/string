@@ -179,6 +179,15 @@ bool operator!=(const char*, const std::string_view&);
 #endif
 
 size_t strlen(const char* str);
+
+namespace literals {
+namespace string_literals {
+  string operator""s(const char *, size_t);
+}
+namespace string_view_literals {
+  string_view operator""sv(const char *, size_t);
+}
+}
 }
 
 #endif // _STRING_

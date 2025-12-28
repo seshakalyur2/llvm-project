@@ -93,8 +93,9 @@ Limitations
     }
 
     void bar() {
-      string f = foo(); // <----- error: no viable conversion from 'std::string_view'
-                        //  (aka 'basic_string_view<char>') to 'std::string' (aka 'basic_string<char>')
+      string f = foo(); // <----- error: no viable conversion from
+                        // 'std::string_view' (aka 'basic_string_view<char>')
+                        // to 'std::string' (aka 'basic_string<char>')
     }
 
 
@@ -106,8 +107,9 @@ Options
    A semicolon-separated list of the names of functions or methods to be
    ignored. Regular expressions are accepted, e.g. `[Rr]ef(erence)?$` matches
    every type with suffix ``Ref``, ``ref``, ``Reference`` and ``reference``.
-   The default is {`toString$;ToString$;to_string$`}. If a name in the list
-   contains the sequence `::` it is matched against the qualified type name
-   (i.e. ``namespace::Type``), otherwise it is matched against only the type
-   name (i.e. ``Type``).
-   The default is `toString$;ToString$;to_string$`.
+
+   If a name in the list contains the sequence `::` it is matched against the
+   qualified type name (i.e. ``namespace::Type``), otherwise it is matched
+   against only the type name (i.e. ``Type``).
+
+   The default is {`toString$;ToString$;to_string$`}.

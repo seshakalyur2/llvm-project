@@ -5,14 +5,6 @@
 #include <string>
 
 namespace std {
-namespace literals {
-namespace string_literals {
-  string operator""s(const char *, size_t);
-}
-namespace string_view_literals {
-  string_view operator""sv(const char *, size_t);
-}
-}
 template <class T, class U> struct is_same { static constexpr bool value = false; };
 template <class T> struct is_same<T, T> { static constexpr bool value = true; };
 template <class T, class U> constexpr bool is_same_v = is_same<T, U>::value;
@@ -55,7 +47,7 @@ const std::string Const() {
 
 auto Trailing() -> std::string {
 // CHECK-MESSAGES:[[@LINE-1]]:1: warning: consider using 'std::string_view' to avoid unnecessary copying and allocations [modernize-use-string-view]
-// TODO: support fixes for deduced types
+// TODO: support fixes for trailing types
   return "Trailing";
 }
 
@@ -370,4 +362,24 @@ std::string
 #endif
 my_function() {
   return handle_or_string();
+}
+
+
+namespace TemplatedFunctions {
+template <typename MojoType>
+extern std::string GetErrorString(const MojoType& mojo_type);
+
+class A{};
+class B{};
+
+template <>
+std::string GetErrorString(const A& a) {
+  return "Can be string_view";
+}
+
+template <>
+std::string GetErrorString(const B& a) {
+  std::string s("Cannot be string_view");
+  return s;
+}
 }

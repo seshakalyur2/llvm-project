@@ -38,6 +38,3 @@ std::string GoodButIgnored() {
 std::string GoodTooButAlsoIgnored() {
   return "also ignored by explicit options";
 }
-
-
-

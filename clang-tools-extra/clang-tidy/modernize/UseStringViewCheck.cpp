@@ -9,6 +9,7 @@
 #include "UseStringViewCheck.h"
 #include "../utils/Matchers.h"
 #include "../utils/OptionsUtils.h"
+#include "clang/AST/ASTDiagnostic.h"
 #include "clang/ASTMatchers/ASTMatchFinder.h"
 #include "clang/ASTMatchers/ASTMatchers.h"
 
@@ -17,13 +18,13 @@ using namespace clang::ast_matchers;
 namespace clang::tidy::modernize {
 
 static StringRef toStringViewTypeStr(StringRef Type) {
-  if (Type.contains("wchar_t") || Type.ends_with("wstring"))
+  if (Type.contains("wchar_t"))
     return "std::wstring_view";
-  if (Type.contains("char8_t") || Type.ends_with("u8string"))
+  if (Type.contains("char8_t"))
     return "std::u8string_view";
-  if (Type.contains("char16_t") || Type.ends_with("u16string"))
+  if (Type.contains("char16_t"))
     return "std::u16string_view";
-  if (Type.contains("char32_t") || Type.ends_with("u32string"))
+  if (Type.contains("char32_t"))
     return "std::u32string_view";
   return "std::string_view";
 }
@@ -56,8 +57,9 @@ void UseStringViewCheck::registerMatchers(MatchFinder *Finder) {
   Finder->addMatcher(
       functionDecl(
           isDefinition(), unless(VirtualOrOperator),
-          unless(IgnoredFunctionsMatcher), returns(IsStdString),
-          hasDescendant(returnStmt()),
+          unless(anyOf(IgnoredFunctionsMatcher,
+                       ast_matchers::isExplicitTemplateSpecialization())),
+          returns(IsStdString), hasDescendant(returnStmt()),
           unless(hasDescendant(returnStmt(hasReturnValue(unless(
               anyOf(stringLiteral(), hasType(IsStdStringView), TernaryOperator,
                     cxxConstructExpr(anyOf(
@@ -73,13 +75,17 @@ void UseStringViewCheck::registerMatchers(MatchFinder *Finder) {
 void UseStringViewCheck::check(const MatchFinder::MatchResult &Result) {
   const auto *MatchedDecl = Result.Nodes.getNodeAs<FunctionDecl>("func");
   assert(MatchedDecl);
-  const StringRef DestReturnTypeStr = toStringViewTypeStr(
-      MatchedDecl->getReturnType().getCanonicalType().getAsString());
+  bool ShouldAKA = false;
+  const std::string DesugaredTypeStr =
+      clang::desugarForDiagnostic(
+          *Result.Context, QualType(MatchedDecl->getReturnType()), ShouldAKA)
+          .getAsString();
+  const StringRef DestReturnTypeStr = toStringViewTypeStr(DesugaredTypeStr);
 
-  auto Diag = diag(MatchedDecl->getTypeSpecStartLoc(),
-                   "consider using '%0' to avoid unnecessary "
-                   "copying and allocations")
-              << DestReturnTypeStr;
+  auto Diag =
+      diag(MatchedDecl->getTypeSpecStartLoc(),
+           "consider using '%0' to avoid unnecessary copying and allocations")
+      << DestReturnTypeStr;
 
   for (const auto *FuncDecl : MatchedDecl->redecls())
     if (const SourceRange ReturnTypeRange =
