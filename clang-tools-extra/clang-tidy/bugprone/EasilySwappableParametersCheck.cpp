@@ -1184,6 +1184,8 @@ public:
     }
 
     if (HowManyGoodConversions == 1) {
+      assert(BestConversion &&
+             "BestConversion must be set if HowManyGoodConversions is 1");
       LLVM_DEBUG(llvm::dbgs()
                  << "--- selectUserDefinedConv. Unique result. Flags: "
                  << formatMixFlags(BestConversion->Flags) << '\n');
@@ -1699,8 +1701,9 @@ public:
           TargetIdx.emplace(Idx);
 
       assert(TargetIdx && "Matched, but didn't find index?");
-      TargetParams[PassedParamOfThisFn].insert(
-          {CalledFn->getCanonicalDecl(), *TargetIdx});
+      if (TargetIdx)
+        TargetParams[PassedParamOfThisFn].insert(
+            {CalledFn->getCanonicalDecl(), *TargetIdx});
     }
   }
 
