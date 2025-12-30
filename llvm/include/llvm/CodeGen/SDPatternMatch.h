@@ -1293,6 +1293,38 @@ inline BinaryOpc_match<Zero_match, ValTy, false> m_Neg(const ValTy &V) {
   return m_Sub(m_Zero(), V);
 }
 
+/// Match a specific negated value. Peeks through bv of consts.
+struct SpecificNeg_match {
+  SDValue Specific;
+  SpecificNeg_match() = delete;
+  explicit SpecificNeg_match(SDValue Specific) : Specific(Specific) {}
+
+  template <typename MatchContext> bool match(const MatchContext &, SDValue N) {
+    return match(N, Specific);
+  }
+  static bool match(SDValue N1, SDValue N2) {
+    if (isa<ConstantSDNode>(N2))
+      return sd_match(N1, m_SpecificInt(N2->getAsAPIntVal()));
+
+    if (sd_match(N1, m_Neg(m_Specific(N2))))
+      return true;
+    // For BV, match every lane separately.
+    if (N1.getOpcode() != N2.getOpcode() ||
+        N1.getOpcode() != ISD::BUILD_VECTOR ||
+        N1.getNumOperands() != N2.getNumOperands())
+      return false;
+
+    return all_of_zip(N2->op_values(), N1->op_values(),
+                      [&](SDValue V1, SDValue V2) { return match(V1, V2); });
+  }
+};
+
+/// Match a specific negated value. Peeks through bv.
+inline SpecificNeg_match m_SpecificNeg(SDValue N) {
+  assert(N);
+  return SpecificNeg_match(N);
+}
+
 /// Match a Not as a xor(v, -1) or xor(-1, v)
 template <typename ValTy>
 inline BinaryOpc_match<ValTy, AllOnes_match, true> m_Not(const ValTy &V) {
