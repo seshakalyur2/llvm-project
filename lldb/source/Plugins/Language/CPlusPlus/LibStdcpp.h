@@ -42,7 +42,7 @@ LibstdcppMapIteratorSyntheticFrontEndCreator(CXXSyntheticChildren *,
 
 SyntheticChildrenFrontEnd *
 LibStdcppAtomicSyntheticFrontEndCreator(CXXSyntheticChildren *,
-                                        lldb::ValueObjectSP);
+                                        const lldb::ValueObjectSP &);
 
 SyntheticChildrenFrontEnd *
 LibStdcppSpanSyntheticFrontEndCreator(CXXSyntheticChildren *,

@@ -53,10 +53,10 @@ public:
   }
 
   static ValueObjectSP ContainerFieldName(ValueObject &backend_syn) {
-    const ValueObjectSP non_sythetic = backend_syn.GetNonSyntheticValue();
-    if (!non_sythetic)
+    const ValueObjectSP non_synthetic = backend_syn.GetNonSyntheticValue();
+    if (!non_synthetic || !non_synthetic.get())
       return {};
-    ValueObject &backend = *non_sythetic;
+    ValueObject &backend = *non_synthetic;
 
     const CompilerType type = backend.GetCompilerType();
     if (!type.IsValid() || type.GetNumTemplateArguments() < 1)
@@ -68,7 +68,7 @@ public:
       return backend.GetChildAtNamePath({"_M_base", "_M_i"});
 
     if (first_type.GetTypeInfo() & lldb::eTypeIsFloat) {
-      // the location changed in c++ 20
+      // added float types specialization in c++17
       if (const auto child = backend.GetChildMemberWithName("_M_fp"))
         return child;
 
@@ -88,9 +88,19 @@ private:
 
 SyntheticChildrenFrontEnd *
 LibStdcppAtomicSyntheticFrontEndCreator(CXXSyntheticChildren * /*unused*/,
-                                        lldb::ValueObjectSP valobj_sp) {
-  return (valobj_sp ? new LibStdcppAtomicSyntheticFrontEnd(valobj_sp)
-                    : nullptr);
+                                        const lldb::ValueObjectSP &valobj_sp) {
+  if (!valobj_sp)
+    return nullptr;
+
+  auto valobj = valobj_sp->GetNonSyntheticValue();
+  if (!valobj || !valobj.get())
+    return nullptr;
+
+  auto member = LibStdcppAtomicSyntheticFrontEnd::ContainerFieldName(*valobj);
+  if (!member || !member.get())
+    return nullptr;
+
+  return new LibStdcppAtomicSyntheticFrontEnd(valobj_sp);
 }
 
 bool LibStdcppAtomicSummaryProvider(ValueObject &valobj, Stream &stream,
