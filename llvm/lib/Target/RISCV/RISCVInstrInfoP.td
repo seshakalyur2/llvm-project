@@ -1585,6 +1585,11 @@ let Predicates = [HasStdExtP] in {
 } // Predicates = [HasStdExtP]
 
 let Predicates = [HasStdExtP, IsRV32] in {
+  def : PatGprGpr<saddsat, SADD>;
+  def : PatGprGpr<ssubsat, SSUB>;
+  def : PatGprGpr<uaddsat, SADDU>;
+  def : PatGprGpr<usubsat, SSUBU>;
+
   // Load/Store patterns
   def : StPat<store, SW, GPR, v4i8>;
   def : StPat<store, SW, GPR, v2i16>;
