@@ -901,3 +901,58 @@ let RegInfos = XLenRI in {
   def TRM2 : RISCVRegisterClass<[untyped], 32, (add (decimate TR, 2))>;
   def TRM4 : RISCVRegisterClass<[untyped], 32, (add (decimate TR, 4))>;
 }
+
+//===----------------------------------------------------------------------===//
+// XETsimd registers
+//===----------------------------------------------------------------------===//
+
+// Each scalar floating point register is extended to a vector of 256-bits.
+// The original scalar floating point register occupies the 32 LSB of the
+// vector.
+
+class RISCVReg256<RISCVReg32 subreg> :
+  RISCVRegWithSubRegs<subreg.HWEncoding{4-0}, subreg.AsmName, [subreg],
+                      subreg.AltNames> {
+  let SubRegIndices = [sub_32];
+}
+
+let RegAltNameIndices = [ABIRegAltName] in {
+  foreach Index = 0-31 in {
+    def F#Index#_PS : RISCVReg256<!cast<RISCVReg32>("F"#Index#"_F")>,
+      DwarfRegNum<[!add(Index, 3088)]>;
+  }
+}
+
+// The order of registers represents the preferred allocation sequence,
+// meaning caller-save regs are listed before callee-save.
+
+def FPR256 : RISCVRegisterClass<[v8i32, v8f32],
+                                    256, (add
+    (sequence "F%u_PS", 0, 7),
+    (sequence "F%u_PS", 10, 17),
+    (sequence "F%u_PS", 28, 31),
+    (sequence "F%u_PS", 8, 9),
+    (sequence "F%u_PS", 18, 27)
+)> {
+  let RegInfos = RegInfoByHwMode<
+      [RV32,                RV64],
+      [RegInfo<256,256,32>, RegInfo<256,256,32>]>;
+}
+
+// Mask registers m0 to m7
+let RegAltNameIndices = [ABIRegAltName] in {
+foreach Index = 0-7 in {
+  def M#Index : RISCVReg<Index, "m"#Index, ["m"#Index]>,
+                         DwarfRegNum<[!add(Index, 4020)]>;
+}
+}
+
+// Including i64 here makes handling builtins easier
+def MR : RISCVRegisterClass<[i64, v8i1], 8, (add
+                       (sequence "M%u", 1, 7), M0)> {
+    let Size = 8;
+}
+
+def MR0 : RISCVRegisterClass<[i64, v8i1], 8, (add M0)> {
+    let Size = 8;
+}

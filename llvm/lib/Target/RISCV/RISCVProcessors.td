@@ -881,3 +881,11 @@ def ANDES_AX45MPV : RISCVProcessorModel<"andes-ax45mpv",
                                          FeatureStdExtV,
                                          FeatureVendorXAndesPerf],
                                         Andes45TuneFeatures>;
+
+def AIFOUNDRY_ETSOC1 : RISCVProcessorModel<"aifoundry-etsoc1",
+                                      NoSchedModel,
+                                      [Feature64Bit,
+                                       FeatureStdExtM,
+                                       FeatureStdExtF,
+                                       FeatureStdExtC,
+                                       FeatureVendorXETsimd]>;

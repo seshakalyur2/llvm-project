@@ -1316,6 +1316,11 @@ static MCRegister convertVRToVRMx(const MCRegisterInfo &RI, MCRegister Reg,
                                 &RISCVMCRegisterClasses[RegClassID]);
 }
 
+static MCRegister convertFPR64ToFPR256(MCRegister Reg) {
+  assert(Reg >= RISCV::F0_D && Reg <= RISCV::F31_D && "Invalid register");
+  return Reg - RISCV::F0_D + RISCV::F0_PS;
+}
+
 unsigned RISCVAsmParser::validateTargetOperandClass(MCParsedAsmOperand &AsmOp,
                                                     unsigned Kind) {
   RISCVOperand &Op = static_cast<RISCVOperand &>(AsmOp);
@@ -1329,6 +1334,10 @@ unsigned RISCVAsmParser::validateTargetOperandClass(MCParsedAsmOperand &AsmOp,
       RISCVMCRegisterClasses[RISCV::FPR64CRegClassID].contains(Reg);
   bool IsRegVR = RISCVMCRegisterClasses[RISCV::VRRegClassID].contains(Reg);
 
+  if (IsRegFPR64 && Kind == MCK_FPR256) {
+    Op.Reg.Reg = convertFPR64ToFPR256(Reg);
+    return Match_Success;
+  }
   if (IsRegFPR64 && Kind == MCK_FPR128) {
     Op.Reg.Reg = convertFPR64ToFPR128(Reg);
     return Match_Success;
@@ -2968,6 +2977,14 @@ bool RISCVAsmParser::parseInstruction(ParseInstructionInfo &Info,
 
   // Parse until end of statement, consuming commas between operands
   while (parseOptionalToken(AsmToken::Comma)) {
+    // Parse next operand
+    if (parseOperand(Operands, Name))
+      return true;
+  }
+
+  // Last two operands can be of the "reg(reg)" form on ETSOC1,
+  // with no comma between them
+  if (STI->hasFeature(RISCV::FeatureVendorXAIFsimd) && getLexer().is(AsmToken::LParen)) {
     // Parse next operand
     if (parseOperand(Operands, Name))
       return true;

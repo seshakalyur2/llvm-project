@@ -57,6 +57,7 @@ enum {
   InstFormatQC_EJ = 25,
   InstFormatQC_ES = 26,
   InstFormatNDS_BRANCH_10 = 27,
+  InstFormatETTSOC1 = 28,
   InstFormatOther = 31,
 
   InstFormatMask = 31,
@@ -414,6 +415,7 @@ enum OperandType : unsigned {
   OPERAND_SIMM12_LSB00000,
   OPERAND_SIMM16,
   OPERAND_SIMM16_NONZERO,
+  OPERAND_SIMM20,
   OPERAND_SIMM20_LI,
   OPERAND_SIMM26,
   OPERAND_CLUI_IMM,
@@ -639,7 +641,7 @@ struct SysReg {
 
 namespace RISCVInsnOpcode {
 struct RISCVOpcode {
-  char Name[10];
+  char Name[15];
   uint8_t Value;
 };
 

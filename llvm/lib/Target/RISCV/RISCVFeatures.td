@@ -1730,6 +1730,12 @@ def HasVendorXSMTVDot
       AssemblerPredicate<(all_of FeatureVendorXSMTVDot),
                          "'XSMTVDot' (SpacemiT Vector Dot Product Extension)">;
 
+def FeatureVendorXETsimd
+    : RISCVExtension<1, 0, "ET SIMD Extension", [FeatureStdExtF]>;
+def HasXETsimd : Predicate<"Subtarget->hasXETsimd()">,
+                           AssemblerPredicate<(all_of FeatureVendorXETsimd),
+                           "'XETsimd' (ET SIMD Extension)">;
+
 //===----------------------------------------------------------------------===//
 // LLVM specific features and extensions
 //===----------------------------------------------------------------------===//
