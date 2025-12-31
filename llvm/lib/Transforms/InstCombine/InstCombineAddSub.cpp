@@ -2292,6 +2292,38 @@ Instruction *InstCombinerImpl::visitSub(BinaryOperator &I) {
 
   Value *Op0 = I.getOperand(0), *Op1 = I.getOperand(1);
 
+  for (User *U : I.users()) {
+    auto *UseI = dyn_cast<Instruction>(U);
+
+    if (!UseI)
+      continue;
+
+    BasicBlock *BB = UseI->getParent();
+    BasicBlock *Pred = BB->getSinglePredecessor();
+
+    if (!Pred)
+      continue;
+
+    auto *Br = dyn_cast<BranchInst>(Pred->getTerminator());
+
+    if (!Br || !Br->isConditional())
+      continue;
+
+    auto *Cmp = dyn_cast<ICmpInst>(Br->getCondition());
+
+    if (!Cmp || Cmp->getPredicate() != ICmpInst::ICMP_EQ)
+      continue;
+
+    if (!((Cmp->getOperand(0) == Op0 && Cmp->getOperand(1) == Op1) ||
+        (Cmp->getOperand(0) == Op1 && Cmp->getOperand(1) == Op0)))
+      continue;
+
+    if (Br->getSuccessor(0) != BB)
+      continue;
+
+    UseI->replaceUsesOfWith(&I, ConstantInt::get(I.getType(), 0));
+  }
+
   // If this is a 'B = x-(-A)', change to B = x+A.
   // We deal with this without involving Negator to preserve NSW flag.
   if (Value *V = dyn_castNegVal(Op1)) {
