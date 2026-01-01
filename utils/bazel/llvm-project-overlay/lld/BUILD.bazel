@@ -95,6 +95,7 @@ cc_library(
         "//llvm:Demangle",
         "//llvm:IPO",
         "//llvm:LTO",
+        "//llvm:DTLTO",
         "//llvm:Linker",
         "//llvm:MC",
         "//llvm:Object",
@@ -105,8 +106,8 @@ cc_library(
         "//llvm:TargetParser",
         "//llvm:TransformUtils",
         "//llvm:config",
-        "@llvm_zlib//:zlib",
-        "@llvm_zstd//:zstd",
+        "//third-party:zlib",
+        "//third-party:zstd",
     ],
 )
 
@@ -145,6 +146,7 @@ cc_library(
         "//llvm:Demangle",
         "//llvm:IPO",
         "//llvm:LTO",
+        "//llvm:DTLTO",
         "//llvm:LibDriver",
         "//llvm:Linker",
         "//llvm:MC",
