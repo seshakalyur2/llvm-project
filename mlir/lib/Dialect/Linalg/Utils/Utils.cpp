@@ -373,11 +373,8 @@ static bool bodyMatcherForMaxSignedPoolOps(Value yieldVal, Block *body) {
                                                                   body);
 }
 
-// max_unsigned ops should not allow float data type.
-// TODO(#164800): Retire OPDSL logic.
 static bool bodyMatcherForMaxUnsignedPoolOps(Value yieldVal, Block *body) {
-  return bodyMatcherForPoolOps<arith::MaximumFOp, arith::MaxUIOp>(yieldVal,
-                                                                  body);
+  return bodyMatcherForPoolOps<arith::MaxUIOp>(yieldVal, body);
 }
 
 static bool bodyMatcherForMinSignedPoolOps(Value yieldVal, Block *body) {
@@ -385,11 +382,8 @@ static bool bodyMatcherForMinSignedPoolOps(Value yieldVal, Block *body) {
                                                                   body);
 }
 
-// min_unsigned ops should not allow float data type.
-// TODO(#164800): Retire OPDSL logic.
 static bool bodyMatcherForMinUnsignedPoolOps(Value yieldVal, Block *body) {
-  return bodyMatcherForPoolOps<arith::MinimumFOp, arith::MinUIOp>(yieldVal,
-                                                                  body);
+  return bodyMatcherForPoolOps<arith::MinUIOp>(yieldVal, body);
 }
 
 static bool bodyMatcherForSumPoolOps(Value yieldVal, Block *body) {
@@ -601,11 +595,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv1DOp>(LinalgOp op,
                                               SmallVector<int64_t> *dilations,
                                               SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv1DOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (isa<linalg::Conv1DOp>(op)) {
+    // Conv1DOp has no strides/dilations attributes, default to 1.
+    *dilations = SmallVector<int64_t>(1, 1);
+    *strides = SmallVector<int64_t>(1, 1);
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
   AffineExpr W = m.dim(0);
@@ -622,11 +625,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv1DNwcWcfOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv1DNwcWcfOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv1DNwcWcfOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -646,11 +657,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv1DNcwFcwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv1DNcwFcwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv1DNcwFcwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -670,11 +689,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DOp>(LinalgOp op,
                                               SmallVector<int64_t> *dilations,
                                               SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (isa<linalg::Conv2DOp>(op)) {
+    // Conv2DOp has no strides/dilations attributes, default to 1.
+    *dilations = SmallVector<int64_t>(2, 1);
+    *strides = SmallVector<int64_t>(2, 1);
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr H = m.dim(0);
@@ -694,11 +722,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNhwcHwcfOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNhwcHwcfOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -721,11 +757,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNhwcHwcfQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNhwcHwcfQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -750,11 +794,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNhwcFhwcOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNhwcFhwcOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -777,11 +829,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNhwcFhwcQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNhwcFhwcQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -806,11 +866,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNchwFchwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNchwFchwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNchwFchwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -833,11 +901,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNchwFchwQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNchwFchwQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNchwFchwQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -862,11 +938,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNgchwFgchwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNgchwFgchwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNgchwFgchwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -891,11 +975,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNgchwGfchwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNgchwGfchwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -920,11 +1012,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNgchwGfchwQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNgchwGfchwQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -951,11 +1051,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNhwgcGfhwcOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNhwgcGfhwcOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -980,11 +1088,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv2DNhwgcGfhwcQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv2DNhwgcGfhwcQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1011,11 +1127,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv3DOp>(LinalgOp op,
                                               SmallVector<int64_t> *dilations,
                                               SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv3DOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (isa<linalg::Conv3DOp>(op)) {
+    // Conv3DOp has no strides/dilations attributes, default to 1.
+    *dilations = SmallVector<int64_t>(3, 1);
+    *strides = SmallVector<int64_t>(3, 1);
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr D = m.dim(0);
@@ -1039,11 +1164,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv3DNdhwcDhwcfOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv3DNdhwcDhwcfOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1070,11 +1203,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv3DNdhwcDhwcfQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv3DNdhwcDhwcfQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1103,11 +1244,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::Conv3DNcdhwFcdhwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::Conv3DNcdhwFcdhwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp = dyn_cast<linalg::Conv3DNcdhwFcdhwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1134,11 +1283,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv1DNcwCwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv1DNcwCwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv1DNcwCwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1157,11 +1315,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv1DNwcWcOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv1DNwcWcOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv1DNwcWcOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1180,11 +1347,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv1DNwcWcmOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv1DNwcWcmOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv1DNwcWcmOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1204,11 +1380,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNchwChwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv2DNchwChwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv2DNchwChwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1230,11 +1415,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv2DNhwcHwcOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv2DNhwcHwcOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1256,11 +1450,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv2DNhwcHwcQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv2DNhwcHwcQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1284,11 +1487,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv2DNhwcHwcmOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv2DNhwcHwcmOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1311,11 +1523,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmQOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv2DNhwcHwcmQOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv2DNhwcHwcmQOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1340,11 +1561,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv3DNdhwcDhwcOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv3DNdhwcDhwcOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1370,11 +1600,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNcdhwCdhwOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv3DNcdhwCdhwOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv3DNcdhwCdhwOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1400,11 +1639,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcmOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::DepthwiseConv3DNdhwcDhwcmOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto convOp =
+          dyn_cast<linalg::DepthwiseConv3DNdhwcDhwcmOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
   AffineExpr N = m.dim(0);
@@ -1431,11 +1679,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNhwcMaxOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNhwcMaxOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNhwcMaxOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::MaxSigned);
@@ -1458,11 +1714,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNhwcMinOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNhwcMinOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNhwcMinOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::MinSigned);
@@ -1485,11 +1749,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNhwcSumOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNhwcSumOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNhwcSumOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::Sum);
@@ -1512,11 +1784,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNhwcMaxUnsignedOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNhwcMaxUnsignedOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp =
+          dyn_cast<linalg::PoolingNhwcMaxUnsignedOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::MaxUnsigned);
@@ -1539,11 +1820,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNhwcMinUnsignedOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNhwcMinUnsignedOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp =
+          dyn_cast<linalg::PoolingNhwcMinUnsignedOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::MinUnsigned);
@@ -1566,11 +1856,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNchwSumOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNchwSumOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNchwSumOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::Sum);
@@ -1593,11 +1891,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNchwMaxOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNchwMaxOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNchwMaxOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
                        PoolingType::MaxSigned);
@@ -1620,11 +1926,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNwcSumOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNwcSumOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNwcSumOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::Sum);
@@ -1644,11 +1958,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNcwSumOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNcwSumOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNcwSumOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::Sum);
@@ -1668,11 +1990,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNwcMaxOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNwcMaxOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNwcMaxOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::MaxSigned);
@@ -1692,11 +2022,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNwcMaxUnsignedOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNwcMaxUnsignedOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp =
+          dyn_cast<linalg::PoolingNwcMaxUnsignedOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::MaxUnsigned);
@@ -1716,11 +2055,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNcwMaxOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNcwMaxOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNcwMaxOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::MaxSigned);
@@ -1740,11 +2087,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNwcMinOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNwcMinOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNwcMinOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::MinSigned);
@@ -1764,11 +2119,20 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNwcMinUnsignedOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNwcMinUnsignedOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp =
+          dyn_cast<linalg::PoolingNwcMinUnsignedOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
                        PoolingType::MinUnsigned);
@@ -1788,11 +2152,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNdhwcSumOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNdhwcSumOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNdhwcSumOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides,
                        PoolingType::Sum);
@@ -1819,11 +2191,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNdhwcMaxOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNdhwcMaxOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNdhwcMaxOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides,
                        PoolingType::MaxSigned);
@@ -1850,11 +2230,19 @@ template <>
 bool isaConvolutionOpOfType<linalg::PoolingNdhwcMinOp>(
     LinalgOp op, SmallVector<int64_t> *dilations,
     SmallVector<int64_t> *strides) {
-  if (isa<linalg::PoolingNdhwcMinOp>(op))
+  SmallVector<int64_t> localDilations, localStrides;
+  if (!dilations)
+    dilations = &localDilations;
+  if (!strides)
+    strides = &localStrides;
+  if (auto poolOp = dyn_cast<linalg::PoolingNdhwcMinOp>(op.getOperation())) {
+    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
     return true;
+  }
 
-  assert(isaConvolutionOpInterface(op) &&
-         "expected op to implement ConvolutionOpInterface");
+  if (!isaConvolutionOpInterface(op))
+    return false;
 
   ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides,
                        PoolingType::MinSigned);
