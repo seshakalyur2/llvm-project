@@ -103,6 +103,7 @@
 #include "llvm/IRPrinter/IRPrintingPasses.h"
 #include "llvm/MC/MCAsmInfo.h"
 #include "llvm/MC/MCTargetOptions.h"
+#include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/CodeGen.h"
 #include "llvm/Support/Debug.h"
 #include "llvm/Support/Error.h"
@@ -122,6 +123,8 @@
 #include "llvm/Transforms/Utils/EntryExitInstrumenter.h"
 #include "llvm/Transforms/Utils/LowerInvoke.h"
 #include <cassert>
+#include <tuple>
+#include <type_traits>
 #include <utility>
 
 namespace llvm {
@@ -174,8 +177,9 @@ template <typename DerivedT, typename TargetMachineT> class CodeGenPassBuilder {
 public:
   explicit CodeGenPassBuilder(TargetMachineT &TM,
                               const CGPassBuilderOption &Opts,
-                              PassInstrumentationCallbacks *PIC)
-      : TM(TM), Opt(Opts), PIC(PIC) {
+                              PassInstrumentationCallbacks *PIC,
+                              PassBuilder &PB)
+      : TM(TM), Opt(Opts), PIC(PIC), PB(PB) {
     // Target could set CGPassBuilderOption::MISchedPostRA to true to achieve
     //     substitutePass(&PostRASchedulerID, &PostMachineSchedulerID)
 
@@ -196,8 +200,8 @@ public:
   }
 
   Error buildPipeline(ModulePassManager &MPM, raw_pwrite_stream &Out,
-                      raw_pwrite_stream *DwoOut,
-                      CodeGenFileType FileType) const;
+                      raw_pwrite_stream *DwoOut, CodeGenFileType FileType,
+                      MCContext &Ctx) const;
 
   PassInstrumentationCallbacks *getPassInstrumentationCallbacks() const {
     return PIC;
@@ -294,6 +298,7 @@ protected:
   TargetMachineT &TM;
   CGPassBuilderOption Opt;
   PassInstrumentationCallbacks *PIC;
+  PassBuilder &PB;
 
   template <typename TMC> TMC &getTM() const { return static_cast<TMC &>(TM); }
   CodeGenOptLevel getOptLevel() const { return TM.getOptLevel(); }
@@ -472,7 +477,7 @@ protected:
   /// addOptimizedRegAlloc - Add passes related to register allocation.
   /// CodeGenTargetMachineImpl provides standard regalloc passes for most
   /// targets.
-  void addOptimizedRegAlloc(PassManagerWrapper &PMW) const;
+  Error addOptimizedRegAlloc(PassManagerWrapper &PMW) const;
 
   /// Add passes that optimize machine instructions after register allocation.
   void addMachineLateOptimization(PassManagerWrapper &PMW) const;
@@ -501,14 +506,26 @@ protected:
   void addTargetRegisterAllocator(PassManagerWrapper &PMW,
                                   bool Optimized) const;
 
-  /// addMachinePasses helper to create the target-selected or overriden
+  /// addMachinePasses helper to create the target-selected or overridden
   /// regalloc pass.
-  void addRegAllocPass(PassManagerWrapper &PMW, bool Optimized) const;
+  Error addRegAllocPass(PassManagerWrapper &PMW, bool Optimized) const;
 
-  /// Add core register alloator passes which do the actual register assignment
-  /// and rewriting. \returns true if any passes were added.
+  /// Parse the next pass from the --regalloc-npm option and add it.
+  /// If MatchPassTo is specified, ensures the pass matches the expected class.
+  /// Returns an error if parsing fails or validation fails.
+  Error addRegAllocPassFromOpt(PassManagerWrapper &PMW,
+                               StringRef MatchPassTo = StringRef{}) const;
+
+  /// Add the next pass from the --regalloc-npm option if available,
+  /// otherwise add the pass created by PassBuilder.
+  template <typename RegAllocPassBuilderT>
+  Error addRegAllocPassOrOpt(PassManagerWrapper &PMW,
+                             RegAllocPassBuilderT PassBuilder) const;
+
+  /// Add core register allocator passes which do the actual register assignment
+  /// and rewriting.
   Error addRegAssignmentFast(PassManagerWrapper &PMW) const;
-  Error addRegAssignmentOptimized(PassManagerWrapper &PMWM) const;
+  Error addRegAssignmentOptimized(PassManagerWrapper &PMW) const;
 
   /// Allow the target to disable a specific pass by default.
   /// Backend can declare unwanted passes in constructor.
@@ -562,7 +579,7 @@ private:
 template <typename Derived, typename TargetMachineT>
 Error CodeGenPassBuilder<Derived, TargetMachineT>::buildPipeline(
     ModulePassManager &MPM, raw_pwrite_stream &Out, raw_pwrite_stream *DwoOut,
-    CodeGenFileType FileType) const {
+    CodeGenFileType FileType, MCContext &Ctx) const {
   auto StartStopInfo = TargetPassConfig::getStartStopInfo(*PIC);
   if (!StartStopInfo)
     return StartStopInfo.takeError();
@@ -607,6 +624,11 @@ Error CodeGenPassBuilder<Derived, TargetMachineT>::buildPipeline(
     addMachineFunctionPass(PrintMIRPass(Out), PMW, /*Force=*/true);
 
   flushFPMsToMPM(PMW, /*FreeMachineFunctions=*/true);
+
+  if (!Opt.RegAllocPipeline.empty())
+    return make_error<StringError>(
+        "extra passes in regalloc pipeline: " + Opt.RegAllocPipeline,
+        std::make_error_code(std::errc::invalid_argument));
 
   return verifyStartStop(*StartStopInfo);
 }
@@ -973,12 +995,9 @@ Error CodeGenPassBuilder<Derived, TargetMachineT>::addMachinePasses(
 
   // Run register allocation and passes that are tightly coupled with it,
   // including phi elimination and scheduling.
-  if (*Opt.OptimizeRegAlloc) {
-    derived().addOptimizedRegAlloc(PMW);
-  } else {
-    if (auto Err = derived().addFastRegAlloc(PMW))
-      return Err;
-  }
+  if (auto Err = *Opt.OptimizeRegAlloc ? derived().addOptimizedRegAlloc(PMW)
+                                       : derived().addFastRegAlloc(PMW))
+    return std::move(Err);
 
   // Run post-ra passes.
   derived().addPostRegAlloc(PMW);
@@ -1136,39 +1155,85 @@ void CodeGenPassBuilder<Derived, TargetMachineT>::addTargetRegisterAllocator(
     addMachineFunctionPass(RegAllocFastPass(), PMW);
 }
 
+template <typename Derived, typename TargetMachineT>
+template <typename RegAllocPassBuilderT>
+Error CodeGenPassBuilder<Derived, TargetMachineT>::addRegAllocPassOrOpt(
+    PassManagerWrapper &PMW, RegAllocPassBuilderT PassBuilder) const {
+  if (auto Err = addRegAllocPassFromOpt(PMW))
+    return std::move(Err);
+  if (Opt.RegAllocPipeline.empty())
+    addMachineFunctionPass(std::move(PassBuilder()), PMW);
+  return Error::success();
+}
+
+template <typename Derived, typename TargetMachineT>
+Error CodeGenPassBuilder<Derived, TargetMachineT>::addRegAllocPassFromOpt(
+    PassManagerWrapper &PMW, StringRef MatchPassTo) const {
+  StringRef Pipeline = Opt.RegAllocPipeline;
+  if (Pipeline.empty())
+    return Error::success();
+
+  StringRef PassOpt;
+  std::tie(PassOpt, Opt.RegAllocPipeline) = Pipeline.split(',');
+
+  if (PassOpt == "default")
+    return Error::success();
+
+  bool Matched = false;
+  // Reuse the registered parser to parse the pass name.
+#define RA_PASS_WITH_PARAMS(NAME, CLASS, CREATE_PASS, PARSER, PARAMS)          \
+  if (PassBuilder::checkParametrizedPassName(PassOpt, NAME)) {                 \
+    if (!MatchPassTo.empty() && MatchPassTo != CLASS) {                        \
+      return make_error<StringError>(                                          \
+          Twine("expected ") + PIC->getPassNameForClassName(MatchPassTo) +     \
+              " in option --regalloc-npm",                                     \
+          inconvertibleErrorCode());                                           \
+    }                                                                          \
+    auto Params = PassBuilder::parsePassParameters(PARSER, PassOpt, NAME, PB); \
+    if (!Params)                                                               \
+      return Params.takeError();                                               \
+    addMachineFunctionPass(CREATE_PASS(*Params), PMW);                         \
+    Matched = true;                                                            \
+  }
+#include "llvm/Passes/MachinePassRegistry.def"
+
+  if (!Matched)
+    return make_error<StringError>(Twine("unknown register allocator pass: ") +
+                                       PassOpt,
+                                   inconvertibleErrorCode());
+
+  return Error::success();
+}
+
 /// Find and instantiate the register allocation pass requested by this target
 /// at the current optimization level.  Different register allocators are
 /// defined as separate passes because they may require different analysis.
 ///
-/// This helper ensures that the -regalloc-npm= option is always available,
-/// even for targets that override the default allocator.
+/// This helper ensures that the -regalloc-npm-pipeline= option is always
+/// available, even for targets that override the default allocator.
 template <typename Derived, typename TargetMachineT>
-void CodeGenPassBuilder<Derived, TargetMachineT>::addRegAllocPass(
+Error CodeGenPassBuilder<Derived, TargetMachineT>::addRegAllocPass(
     PassManagerWrapper &PMW, bool Optimized) const {
-  // Use the specified -regalloc-npm={basic|greedy|fast|pbqp}
-  if (Opt.RegAlloc > RegAllocType::Default) {
-    switch (Opt.RegAlloc) {
-    case RegAllocType::Fast:
-      addMachineFunctionPass(RegAllocFastPass(), PMW);
-      break;
-    case RegAllocType::Greedy:
-      addMachineFunctionPass(RAGreedyPass(), PMW);
-      break;
-    default:
-      reportFatalUsageError("register allocator not supported yet");
-    }
-    return;
+  // At O0 (not optimized), only regallocfast is allowed
+  StringRef MatchPassTo = Optimized ? StringRef{} : "RegAllocFastPass";
+
+  // Use the specified -regalloc-npm-pipeline= option if provided
+  if (auto Err = addRegAllocPassFromOpt(PMW, MatchPassTo))
+    return std::move(Err);
+
+  // If no custom pipeline was specified, use the target's default allocator
+  if (Opt.RegAllocPipeline.empty()) {
+    derived().addTargetRegisterAllocator(PMW, Optimized);
   }
-  // -regalloc=default or unspecified, so pick based on the optimization level
-  // or ask the target for the regalloc pass.
-  derived().addTargetRegisterAllocator(PMW, Optimized);
+  return Error::success();
 }
 
 template <typename Derived, typename TargetMachineT>
 Error CodeGenPassBuilder<Derived, TargetMachineT>::addRegAssignmentFast(
     PassManagerWrapper &PMW) const {
   // TODO: Ensure allocator is default or fast.
-  addRegAllocPass(PMW, false);
+  if (auto Err = addRegAllocPass(PMW, false))
+    return std::move(Err);
   return Error::success();
 }
 
@@ -1176,7 +1241,8 @@ template <typename Derived, typename TargetMachineT>
 Error CodeGenPassBuilder<Derived, TargetMachineT>::addRegAssignmentOptimized(
     PassManagerWrapper &PMW) const {
   // Add the selected register allocation pass.
-  addRegAllocPass(PMW, true);
+  if (auto Err = addRegAllocPass(PMW, true))
+    return std::move(Err);
 
   // Allow targets to change the register assignments before rewriting.
   derived().addPreRewrite(PMW);
@@ -1206,7 +1272,7 @@ Error CodeGenPassBuilder<Derived, TargetMachineT>::addFastRegAlloc(
 /// optimized register allocation, including coalescing, machine instruction
 /// scheduling, and register allocation itself.
 template <typename Derived, typename TargetMachineT>
-void CodeGenPassBuilder<Derived, TargetMachineT>::addOptimizedRegAlloc(
+Error CodeGenPassBuilder<Derived, TargetMachineT>::addOptimizedRegAlloc(
     PassManagerWrapper &PMW) const {
   addMachineFunctionPass(DetectDeadLanesPass(), PMW);
 
@@ -1249,10 +1315,9 @@ void CodeGenPassBuilder<Derived, TargetMachineT>::addOptimizedRegAlloc(
   // PreRA instruction scheduling.
   addMachineFunctionPass(MachineSchedulerPass(&TM), PMW);
 
-  if (auto E = derived().addRegAssignmentOptimized(PMW)) {
-    // addRegAssignmentOptimized did not add a reg alloc pass, so do nothing.
-    return;
-  }
+  if (auto E = derived().addRegAssignmentOptimized(PMW))
+    return std::move(E);
+
   // Allow targets to expand pseudo instructions depending on the choice of
   // registers before MachineCopyPropagation.
   derived().addPostRewrite(PMW);
@@ -1265,6 +1330,8 @@ void CodeGenPassBuilder<Derived, TargetMachineT>::addOptimizedRegAlloc(
   //
   // FIXME: can this move into MachineLateOptimization?
   addMachineFunctionPass(MachineLICMPass(), PMW);
+
+  return Error::success();
 }
 
 //===---------------------------------------------------------------------===//
