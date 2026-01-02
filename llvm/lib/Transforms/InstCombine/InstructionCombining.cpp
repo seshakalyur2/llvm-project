@@ -320,7 +320,7 @@ bool InstCombinerImpl::shouldChangeType(unsigned FromWidth,
   if (ToWidth < FromWidth && isDesirableIntType(ToWidth))
     return true;
 
-  // If this is a legal or desiable integer from type, and the result would be
+  // If this is a legal or desirable integer from type, and the result would be
   // an illegal type, don't do the transformation.
   if ((FromLegal || isDesirableIntType(FromWidth)) && !ToLegal)
     return false;
@@ -328,7 +328,7 @@ bool InstCombinerImpl::shouldChangeType(unsigned FromWidth,
   // Otherwise, if both are illegal, do not increase the size of the result. We
   // do allow things like i160 -> i64, but not i64 -> i160.
   if (!FromLegal && !ToLegal && ToWidth > FromWidth)
-    return false;
+    return isDesirableIntType(ToWidth);
 
   return true;
 }
