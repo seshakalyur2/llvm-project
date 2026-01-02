@@ -13,7 +13,27 @@
 
 using namespace clang::ast_matchers;
 
-namespace clang::tidy::bugprone {
+namespace clang::tidy {
+
+template <>
+struct OptionEnumMapping<
+    bugprone::ExceptionEscapeCheck::FunctionsThatShouldNotThrowPolicy> {
+  using FunctionsThatShouldNotThrowPolicy =
+      bugprone::ExceptionEscapeCheck::FunctionsThatShouldNotThrowPolicy;
+
+  static llvm::ArrayRef<std::pair<FunctionsThatShouldNotThrowPolicy, StringRef>>
+  getEnumMapping() {
+    static constexpr std::pair<FunctionsThatShouldNotThrowPolicy, StringRef>
+        Mapping[] = {
+            {FunctionsThatShouldNotThrowPolicy::None, "None"},
+            {FunctionsThatShouldNotThrowPolicy::OnlyUndefined, "OnlyUndefined"},
+            {FunctionsThatShouldNotThrowPolicy::All, "All"},
+        };
+    return {Mapping};
+  }
+};
+
+namespace bugprone {
 namespace {
 
 AST_MATCHER_P(FunctionDecl, isEnabled, llvm::StringSet<>,
@@ -42,7 +62,10 @@ ExceptionEscapeCheck::ExceptionEscapeCheck(StringRef Name,
       CheckDestructors(Options.get("CheckDestructors", true)),
       CheckMoveMemberFunctions(Options.get("CheckMoveMemberFunctions", true)),
       CheckMain(Options.get("CheckMain", true)),
-      CheckNothrowFunctions(Options.get("CheckNothrowFunctions", true)) {
+      CheckNothrowFunctions(Options.get("CheckNothrowFunctions", true)),
+      TreatFunctionsWithoutSpecificationAsThrowing(
+          Options.get("TreatFunctionsWithoutSpecificationAsThrowing",
+                      FunctionsThatShouldNotThrowPolicy::None)) {
   llvm::SmallVector<StringRef, 8> FunctionsThatShouldNotThrowVec,
       IgnoredExceptionsVec, CheckedSwapFunctionsVec;
   RawFunctionsThatShouldNotThrow.split(FunctionsThatShouldNotThrowVec, ",", -1,
@@ -57,6 +80,20 @@ ExceptionEscapeCheck::ExceptionEscapeCheck(StringRef Name,
   IgnoredExceptions.insert_range(IgnoredExceptionsVec);
   Tracer.ignoreExceptions(std::move(IgnoredExceptions));
   Tracer.ignoreBadAlloc(true);
+
+  const auto MissingDefinitionsBehavior =
+      TreatFunctionsWithoutSpecificationAsThrowing !=
+              FunctionsThatShouldNotThrowPolicy::None
+          ? utils::ExceptionAnalyzer::UnknownHandlingBehavior::TreatAsThrowing
+          : utils::ExceptionAnalyzer::UnknownHandlingBehavior::Ignore;
+  Tracer.setMissingDefinitionsBehavior(MissingDefinitionsBehavior);
+
+  const auto UnannotatedFunctionsBehavior =
+      TreatFunctionsWithoutSpecificationAsThrowing ==
+              FunctionsThatShouldNotThrowPolicy::All
+          ? utils::ExceptionAnalyzer::UnknownHandlingBehavior::TreatAsThrowing
+          : utils::ExceptionAnalyzer::UnknownHandlingBehavior::Ignore;
+  Tracer.setUnannotatedFunctionsBehavior(UnannotatedFunctionsBehavior);
 }
 
 void ExceptionEscapeCheck::storeOptions(ClangTidyOptions::OptionMap &Opts) {
@@ -68,6 +105,8 @@ void ExceptionEscapeCheck::storeOptions(ClangTidyOptions::OptionMap &Opts) {
   Options.store(Opts, "CheckMoveMemberFunctions", CheckMoveMemberFunctions);
   Options.store(Opts, "CheckMain", CheckMain);
   Options.store(Opts, "CheckNothrowFunctions", CheckNothrowFunctions);
+  Options.store(Opts, "TreatFunctionsWithoutSpecificationAsThrowing",
+                TreatFunctionsWithoutSpecificationAsThrowing);
 }
 
 void ExceptionEscapeCheck::registerMatchers(MatchFinder *Finder) {
@@ -111,6 +150,9 @@ void ExceptionEscapeCheck::check(const MatchFinder::MatchResult &Result) {
                                    "%0 which should not throw exceptions")
       << MatchedDecl;
 
+  if (Info.getExceptions().empty())
+    return;
+
   const auto &[ThrowType, ThrowInfo] = *Info.getExceptions().begin();
 
   if (ThrowInfo.Loc.isInvalid())
@@ -142,4 +184,5 @@ void ExceptionEscapeCheck::check(const MatchFinder::MatchResult &Result) {
   }
 }
 
-} // namespace clang::tidy::bugprone
+} // namespace bugprone
+} // namespace clang::tidy
