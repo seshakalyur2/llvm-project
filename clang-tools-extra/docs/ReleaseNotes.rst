@@ -530,7 +530,10 @@ Changes in existing checks
   and avoid false positives of function pointer and fix false
   positives on return of non-const pointer and fix false positives on
   pointer-to-member operator and avoid false positives when the address
-  of a variable is taken to be passed to a function.
+  of a variable is taken to be passed to a function. Additionally,
+  enabled the check for variables declared as ``auto`` (configurable
+  via the `AnalyzeAutoVariables` option) and lambdas (configurable
+  via `AnalyzeLambdas`).
 
 - Improved :doc:`misc-coroutine-hostile-raii
   <clang-tidy/checks/misc/coroutine-hostile-raii>` check by adding the option
