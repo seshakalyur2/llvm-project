@@ -18,5 +18,5 @@
 
 void test() {
   std::async([]() {});                   // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
-  std::async(std::launch::any, []() {}); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+  std::async(std::launch::async | std::launch::deferred, []() {}); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
 }
