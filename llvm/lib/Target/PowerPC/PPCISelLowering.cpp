@@ -552,8 +552,23 @@ PPCTargetLowering::PPCTargetLowering(const PPCTargetMachine &TM,
     setOperationAction(ISD::UINT_TO_FP, MVT::i32, Legal);
 
     // SPE supports signaling compare of f32/f64.
-    setOperationAction(ISD::STRICT_FSETCCS, MVT::f32, Legal);
-    setOperationAction(ISD::STRICT_FSETCCS, MVT::f64, Legal);
+    // But it doesn't comply IEEE-754 rules for comparing
+    // special values like NaNs, Infs.
+    if (!getTargetMachine().Options.NoNaNsFPMath ||
+        !getTargetMachine().Options.NoInfsFPMath) {
+      setOperationAction(ISD::SETCC, MVT::f32, LibCall);
+      setOperationAction(ISD::SETCC, MVT::f64, LibCall);
+      setOperationAction(ISD::STRICT_FSETCCS, MVT::f32, LibCall);
+      setOperationAction(ISD::STRICT_FSETCCS, MVT::f64, LibCall);
+      setOperationAction(ISD::STRICT_FSETCC, MVT::f32, LibCall);
+      setOperationAction(ISD::STRICT_FSETCC, MVT::f64, LibCall);
+
+      setOperationAction(ISD::BR_CC, MVT::f32, Expand);
+      setOperationAction(ISD::BR_CC, MVT::f64, Expand);
+    } else {
+      setOperationAction(ISD::STRICT_FSETCCS, MVT::f32, Legal);
+      setOperationAction(ISD::STRICT_FSETCCS, MVT::f64, Legal);
+    }
   } else {
     // PowerPC turns FP_TO_SINT into FCTIWZ and some load/stores.
     setOperationAction(ISD::STRICT_FP_TO_SINT, MVT::i32, Custom);

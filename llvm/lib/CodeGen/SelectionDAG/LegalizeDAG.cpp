@@ -5196,6 +5196,28 @@ void SelectionDAGLegalize::ConvertNodeToLibcall(SDNode *Node) {
       Results.push_back(Tmp.second);
     break;
   }
+  case ISD::SETCC:
+  case ISD::STRICT_FSETCC:
+  case ISD::STRICT_FSETCCS: {
+    bool IsStrict = Node->isStrictFPOpcode();
+    ISD::CondCode CC =
+        cast<CondCodeSDNode>(Node->getOperand(IsStrict ? 3 : 2))->get();
+    SDValue LHS = Node->getOperand(IsStrict ? 1 : 0);
+    SDValue RHS = Node->getOperand(IsStrict ? 2 : 1);
+    SDValue Chain = IsStrict ? Node->getOperand(0) : SDValue();
+
+    TLI.softenSetCCOperands(DAG, LHS.getValueType(), LHS, RHS, CC, dl, LHS, RHS,
+                            Chain, Node->getOpcode() == ISD::STRICT_FSETCCS);
+
+    if (RHS.getNode())
+      LHS = DAG.getNode(ISD::SETCC, dl, Node->getValueType(0), LHS, RHS,
+                        DAG.getCondCode(CC));
+
+    Results.push_back(LHS);
+    if (IsStrict)
+      Results.push_back(Chain);
+    break;
+  }
 
   case ISD::FP_ROUND:
   case ISD::STRICT_FP_ROUND: {
