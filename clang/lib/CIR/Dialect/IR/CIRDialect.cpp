@@ -656,6 +656,14 @@ LogicalResult cir::CastOp::verify() {
              << "requires floating point !cir.complex type for result";
     return success();
   }
+  case cir::CastKind::vector_to_int: {
+    auto vectorTy = mlir::dyn_cast<cir::VectorType>(srcType);
+    if (!vectorTy)
+      return emitOpError() << "requires !cir.vector type for source";
+    if (!mlir::isa<cir::IntType>(resType))
+      return emitOpError() << "requires !cir.int type for result";
+    return success();
+  }
   default:
     llvm_unreachable("Unknown CastOp kind?");
   }

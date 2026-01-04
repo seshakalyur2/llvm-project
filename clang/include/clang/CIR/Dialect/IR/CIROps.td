@@ -177,6 +177,7 @@ def CIR_CastKind : CIR_I32EnumAttr<"CastKind", "cast kind", [
 
   // Enums below are specific to CIR and don't have a correspondence to classic
   // codegen:
+  I32EnumAttrCase<"vector_to_int", 999>,
   I32EnumAttrCase<"bool_to_float", 1000>,
 ]>;
 
@@ -216,6 +217,13 @@ def CIR_CastOp : CIR_Op<"cast", [
 
     CIR also supports some additional conversions that are not part of the classic
     Clang codegen:
+
+    - `vector_to_int`
+
+    Example:
+    ```mlir
+    %4 = cir.cast vector_to_int %3 :!cir.vector<16 x !s8i> -> !u16i
+    ```
 
     - `bool_to_float`
 

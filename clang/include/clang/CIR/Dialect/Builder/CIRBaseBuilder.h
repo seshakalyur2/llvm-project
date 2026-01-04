@@ -479,6 +479,10 @@ public:
     return createAddrSpaceCast(src.getLoc(), src, newTy);
   }
 
+  mlir::Value createVectorToIntCast(mlir::Location loc, mlir::Value src, mlir::Type newTy) {
+    return createCast(loc, cir::CastKind::vector_to_int, src, newTy);
+  }
+
   //===--------------------------------------------------------------------===//
   // Binary Operators
   //===--------------------------------------------------------------------===//

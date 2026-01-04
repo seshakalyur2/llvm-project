@@ -1334,6 +1334,29 @@ mlir::LogicalResult CIRToLLVMCastOpLowering::matchAndRewrite(
     assert(!MissingFeatures::cxxABI());
     assert(!MissingFeatures::methodType());
     break;
+  case cir::CastKind::vector_to_int: {
+    mlir::Type srcType = castOp.getSrc().getType();
+    mlir::Type dstType = castOp.getType();
+    mlir::Value llvmSrcVal = adaptor.getSrc();
+    cir::IntType srcIntType =
+    mlir::cast<cir::IntType>(elementTypeIfVector(srcType));
+    cir::IntType dstIntType =
+        mlir::cast<cir::IntType>(elementTypeIfVector(dstType));
+    uint64_t numElements =
+        mlir::cast<cir::VectorType>(srcType).getSize();
+
+    auto width = numElements * srcIntType.getWidth();
+    auto convertIntTypeOp = rewriter.create<mlir::LLVM::BitcastOp>(castOp.getLoc(), rewriter.getIntegerType(width),
+                                                       llvmSrcVal);
+    // truncate to the destination integer type
+    auto dstWidth = dstIntType.getWidth();
+    auto srcWidth = mlir::cast<mlir::IntegerType>(convertIntTypeOp.getResult().getType()).getWidth();
+    auto truncOp = rewriter.create<mlir::LLVM::TruncOp>(
+        convertIntTypeOp.getLoc(), rewriter.getIntegerType(dstWidth),
+        convertIntTypeOp.getResult());
+    rewriter.replaceOp(castOp, truncOp);
+    break;
+  }
   default: {
     return castOp.emitError("Unhandled cast kind: ")
            << castOp.getKindAttrName();
@@ -2650,7 +2673,6 @@ mlir::LogicalResult CIRToLLVMCmpOpLowering::matchAndRewrite(
       return mlir::success();
     }
   }
-
   return cmpOp.emitError() << "unsupported type for CmpOp: " << type;
 }
 
@@ -3590,6 +3612,15 @@ mlir::LogicalResult CIRToLLVMVecCmpOpLowering::matchAndRewrite(
 
   // LLVM IR vector comparison returns a vector of i1. This one-bit vector
   // must be sign-extended to the correct result type.
+  auto vecElementType = elementTypeIfVector(op.getType());
+  if (auto intType = mlir::dyn_cast<cir::IntType>(vecElementType))
+  {
+    if (intType.getWidth() == 1)
+    {
+      rewriter.replaceOp(op, bitResult);
+      return mlir::success();
+    }
+  }
   rewriter.replaceOpWithNewOp<mlir::LLVM::SExtOp>(
       op, typeConverter->convertType(op.getType()), bitResult);
   return mlir::success();

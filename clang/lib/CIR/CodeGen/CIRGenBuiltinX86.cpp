@@ -417,6 +417,81 @@ static mlir::Value emitX86vpcom(CIRGenBuilderTy &builder, mlir::Location loc,
   return builder.createVecCompare(loc, pred, op0, op1);
 }
 
+static mlir::Value emitX86MaskedCompare(CIRGenBuilderTy &builder, mlir::Location loc,
+                                        llvm::SmallVector<mlir::Value> ops, bool isSigned = true)
+{
+
+  uint64_t imm = CIRGenFunction::getZExtIntValueFromConstOp(ops[2]) & 0x7;
+  cir::VectorType ty = cast<cir::VectorType>(ops[0].getType());
+  cir::IntType elementTy = cast<cir::IntType>(ty.getElementType());
+  unsigned numElts = ty.getSize();
+  mlir::Value cmp;
+  if (imm == 3)
+  {
+    cmp = builder.getNullValue(cir::VectorType::get(builder.getSIntNTy(1), numElts), loc);
+  }
+  else if (imm == 7)
+  {
+    llvm::APInt allOnes = llvm::APInt::getAllOnes(elementTy.getWidth());
+    cmp = cir::VecSplatOp::create(
+        builder, loc, ty, builder.getConstAPInt(loc, elementTy, allOnes));
+  }
+  else
+  {
+    cir::CmpOpKind pred;
+    switch(imm) {
+      default:
+        llvm_unreachable("Unknown condition code");
+      case 0:
+        pred = cir::CmpOpKind::eq;
+        break;
+      case 1:
+        pred = cir::CmpOpKind::lt;
+        break;
+      case 2:
+        pred = cir::CmpOpKind::le;
+        break;
+      case 4:
+        pred = cir::CmpOpKind::ne;
+        break;
+      case 5:
+        pred = cir::CmpOpKind::ge;
+        break;
+      case 6:
+        pred = cir::CmpOpKind::gt;
+        break;
+    }
+      cir::VectorType integralVecTy = cir::VectorType::get(builder.getUIntNTy(1), numElts);
+      cmp = cir::VecCmpOp::create(builder, loc, integralVecTy, pred, ops[0], ops[1]);
+    }
+  mlir::Value maskIn = nullptr;
+  if (ops.size() == 4)
+    maskIn = ops[3];
+
+  if (maskIn)
+  {
+    auto castOp = mlir::dyn_cast_or_null<cir::CastOp>(maskIn.getDefiningOp());
+    if (!castOp)
+    {
+      auto maskVec = getMaskVecValue(builder, loc, maskIn, numElts);
+      cmp = builder.createAnd(loc, cmp, maskVec);
+    }
+  }
+  if (numElts < 8)
+  {
+    mlir::Type i32Ty = builder.getSInt32Ty();
+    SmallVector<mlir::Attribute, 8> indices;
+    for (unsigned i = 0; i != numElts; ++i)
+      indices.push_back(cir::IntAttr::get(i32Ty, i));
+    for (unsigned i = numElts; i != 8; ++i)
+      indices.push_back(cir::IntAttr::get(i32Ty, i % numElts + numElts));
+    cmp = builder.createVecShuffle(loc, cmp, builder.getNullValue(cmp.getType(), loc), indices);
+  }
+  auto result = builder.createVectorToIntCast(
+      loc, cmp, builder.getUIntNTy(std::max(numElts, 8U)));
+  return result;
+  }
+
 mlir::Value CIRGenFunction::emitX86BuiltinExpr(unsigned builtinID,
                                                const CallExpr *expr) {
   if (builtinID == Builtin::BI__builtin_cpu_is) {
@@ -1338,6 +1413,10 @@ mlir::Value CIRGenFunction::emitX86BuiltinExpr(unsigned builtinID,
   case X86::BI__builtin_ia32_selectsbf_128:
   case X86::BI__builtin_ia32_selectss_128:
   case X86::BI__builtin_ia32_selectsd_128:
+    cgm.errorNYI(expr->getSourceRange(),
+                 std::string("unimplemented X86 builtin call: ") +
+                     getContext().BuiltinInfo.getName(builtinID));
+    return {};
   case X86::BI__builtin_ia32_cmpb128_mask:
   case X86::BI__builtin_ia32_cmpb256_mask:
   case X86::BI__builtin_ia32_cmpb512_mask:
@@ -1361,11 +1440,9 @@ mlir::Value CIRGenFunction::emitX86BuiltinExpr(unsigned builtinID,
   case X86::BI__builtin_ia32_ucmpd512_mask:
   case X86::BI__builtin_ia32_ucmpq128_mask:
   case X86::BI__builtin_ia32_ucmpq256_mask:
-  case X86::BI__builtin_ia32_ucmpq512_mask:
-    cgm.errorNYI(expr->getSourceRange(),
-                 std::string("unimplemented X86 builtin call: ") +
-                     getContext().BuiltinInfo.getName(builtinID));
-    return {};
+  case X86::BI__builtin_ia32_ucmpq512_mask: {
+    return emitX86MaskedCompare(builder, getLoc(expr->getExprLoc()), ops);
+  }
   case X86::BI__builtin_ia32_vpcomb:
   case X86::BI__builtin_ia32_vpcomw:
   case X86::BI__builtin_ia32_vpcomd:
