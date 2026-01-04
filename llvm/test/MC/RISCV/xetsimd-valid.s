@@ -214,29 +214,29 @@ flog.ps	fa0, fs10
 # CHECK-ENC: encoding: [0xfb,0x0c,0x2e,0x58]
 ffrc.ps	fs9, ft8
 
-# CHECK-INST: fg32b.ps	fa2, a0(s0)
+# CHECK-INST: fg32b.ps	fa2, a0, (s0)
 # CHECK-ENC: encoding: [0x0b,0x16,0x85,0x08]
-fg32b.ps	fa2, a0(s0)
+fg32b.ps	fa2, a0, (s0)
 
-# CHECK-INST: fg32h.ps	ft10, s6(s9)
+# CHECK-INST: fg32h.ps	ft10, s6, (s9)
 # CHECK-ENC: encoding: [0x0b,0x1f,0x9b,0x11]
-fg32h.ps	ft10, s6(s9)
+fg32h.ps	ft10, s6, (s9)
 
-# CHECK-INST: fg32w.ps	fs5, ra(a0)
+# CHECK-INST: fg32w.ps	fs5, ra, (a0)
 # CHECK-ENC: encoding: [0x8b,0x9a,0xa0,0x20]
-fg32w.ps	fs5, ra(a0)
+fg32w.ps	fs5, ra, (a0)
 
-# CHECK-INST: fgb.ps	fs11, ft7(s4)
+# CHECK-INST: fgb.ps	fs11, ft7, (s4)
 # CHECK-ENC: encoding: [0x8b,0x9d,0x43,0x49]
-fgb.ps	fs11, ft7(s4)
+fgb.ps	fs11, ft7, (s4)
 
-# CHECK-INST: fgh.ps	ft3, ft7(t5)
+# CHECK-INST: fgh.ps	ft3, ft7, (t5)
 # CHECK-ENC: encoding: [0x8b,0x91,0xe3,0x51]
-fgh.ps	ft3, ft7(t5)
+fgh.ps	ft3, ft7, (t5)
 
-# CHECK-INST: fgw.ps	fs10, fa7(s3)
+# CHECK-INST: fgw.ps	fs10, fa7, (s3)
 # CHECK-ENC: encoding: [0x0b,0x9d,0x38,0x61]
-fgw.ps	fs10, fa7(s3)
+fgw.ps	fs10, fa7, (s3)
 
 # CHECK-INST: flem.ps	m6, ft4, ft3
 # CHECK-ENC: encoding: [0x7b,0x43,0x32,0xa0]
@@ -390,29 +390,29 @@ fsat8.pi	ft1, fs7
 # CHECK-ENC: encoding: [0xfb,0x35,0x16,0x06]
 fsatu8.pi	fa1, fa2
 
-# CHECK-INST: fsc32b.ps	ft7, gp(s3)
+# CHECK-INST: fsc32b.ps	ft7, gp, (s3)
 # CHECK-ENC: encoding: [0x8b,0x93,0x31,0x89]
-fsc32b.ps	ft7, gp(s3)
+fsc32b.ps	ft7, gp, (s3)
 
-# CHECK-INST: fsc32h.ps	fa3, s6(tp)
+# CHECK-INST: fsc32h.ps	fa3, s6, (tp)
 # CHECK-ENC: encoding: [0x8b,0x16,0x4b,0x90]
-fsc32h.ps	fa3, s6(tp)
+fsc32h.ps	fa3, s6, (tp)
 
-# CHECK-INST: fsc32w.ps	ft0, t5(a0)
+# CHECK-INST: fsc32w.ps	ft0, t5, (a0)
 # CHECK-ENC: encoding: [0x0b,0x10,0xaf,0xa0]
-fsc32w.ps	ft0, t5(a0)
+fsc32w.ps	ft0, t5, (a0)
 
-# CHECK-INST: fscb.ps	ft9, ft1(zero)
+# CHECK-INST: fscb.ps	ft9, ft1, (zero)
 # CHECK-ENC: encoding: [0x8b,0x9e,0x00,0xc8]
-fscb.ps	ft9, ft1(zero)
+fscb.ps	ft9, ft1, (zero)
 
-# CHECK-INST: fsch.ps	fs2, fa0(t5)
+# CHECK-INST: fsch.ps	fs2, fa0, (t5)
 # CHECK-ENC: encoding: [0x0b,0x19,0xe5,0xd1]
-fsch.ps	fs2, fa0(t5)
+fsch.ps	fs2, fa0, (t5)
 
-# CHECK-INST: fscw.ps	ft1, ft0(a0)
+# CHECK-INST: fscw.ps	ft1, ft0, (a0)
 # CHECK-ENC: encoding: [0x8b,0x10,0xa0,0xe0]
-fscw.ps	ft1, ft0(a0)
+fscw.ps	ft1, ft0, (a0)
 
 # CHECK-INST: fsetm.pi	m0, fa5
 # CHECK-ENC: encoding: [0x7b,0xc0,0x07,0xa6]

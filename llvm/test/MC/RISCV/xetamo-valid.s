@@ -330,125 +330,125 @@ amoxorl.w	s1, a7, 0(fp)
 # SIMD INT AMO local|global
 #====----------------------------------------------------------------------===//
 
-# CHECK-INST: famoaddg.pi	fa5, ft5(a5)
+# CHECK-INST: famoaddg.pi	fa5, ft5, (a5)
 # CHECK-ENC: encoding: [0x8b,0xc7,0xf2,0x86]
-famoaddg.pi	fa5, ft5(a5)
+famoaddg.pi	fa5, ft5, (a5)
 
-# CHECK-INST: famoaddl.pi	fs3, ft1(gp)
+# CHECK-INST: famoaddl.pi	fs3, ft1, (gp)
 # CHECK-ENC: encoding: [0x8b,0xc9,0x30,0x06]
-famoaddl.pi	fs3, ft1(gp)
+famoaddl.pi	fs3, ft1, (gp)
 
-# CHECK-INST: famoandg.pi	fs7, ft5(s3)
+# CHECK-INST: famoandg.pi	fs7, ft5, (s3)
 # CHECK-ENC: encoding: [0x8b,0xcb,0x32,0x97]
-famoandg.pi	fs7, ft5(s3)
+famoandg.pi	fs7, ft5, (s3)
 
-# CHECK-INST: famoandl.pi	fs6, fs5(a0)
+# CHECK-INST: famoandl.pi	fs6, fs5, (a0)
 # CHECK-ENC: encoding: [0x0b,0xcb,0xaa,0x16]
-famoandl.pi	fs6, fs5(a0)
+famoandl.pi	fs6, fs5, (a0)
 
-# CHECK-INST: famomaxg.pi	ft0, ft10(s6)
+# CHECK-INST: famomaxg.pi	ft0, ft10, (s6)
 # CHECK-ENC: encoding: [0x0b,0x40,0x6f,0xb7]
-famomaxg.pi	ft0, ft10(s6)
+famomaxg.pi	ft0, ft10, (s6)
 
-# CHECK-INST: famomaxg.ps	fs1, fs9(s7)
+# CHECK-INST: famomaxg.ps	fs1, fs9, (s7)
 # CHECK-ENC: encoding: [0x8b,0xc4,0x7c,0xa9]
-famomaxg.ps	fs1, fs9(s7)
+famomaxg.ps	fs1, fs9, (s7)
 
-# CHECK-INST: famomaxl.pi	ft11, ft6(t5)
+# CHECK-INST: famomaxl.pi	ft11, ft6, (t5)
 # CHECK-ENC: encoding: [0x8b,0x4f,0xe3,0x37]
-famomaxl.pi	ft11, ft6(t5)
+famomaxl.pi	ft11, ft6, (t5)
 
-# CHECK-INST: famomaxl.ps	fs6, fs9(zero)
+# CHECK-INST: famomaxl.ps	fs6, fs9, (zero)
 # CHECK-ENC: encoding: [0x0b,0xcb,0x0c,0x28]
-famomaxl.ps	fs6, fs9(zero)
+famomaxl.ps	fs6, fs9, (zero)
 
-# CHECK-INST: famomaxug.pi	ft9, fs1(s5)
+# CHECK-INST: famomaxug.pi	ft9, fs1, (s5)
 # CHECK-ENC: encoding: [0x8b,0xce,0x54,0xc7]
-famomaxug.pi	ft9, fs1(s5)
+famomaxug.pi	ft9, fs1, (s5)
 
-# CHECK-INST: famomaxul.pi	ft11, fs3(s4)
+# CHECK-INST: famomaxul.pi	ft11, fs3, (s4)
 # CHECK-ENC: encoding: [0x8b,0xcf,0x49,0x47]
-famomaxul.pi	ft11, fs3(s4)
+famomaxul.pi	ft11, fs3, (s4)
 
-# CHECK-INST: famoming.pi	fa5, ft6(a7)
+# CHECK-INST: famoming.pi	fa5, ft6, (a7)
 # CHECK-ENC: encoding: [0x8b,0x47,0x13,0xaf]
-famoming.pi	fa5, ft6(a7)
+famoming.pi	fa5, ft6, (a7)
 
-# CHECK-INST: famoming.ps	ft2, ft8(s0)
+# CHECK-INST: famoming.ps	ft2, ft8, (s0)
 # CHECK-ENC: encoding: [0x0b,0x41,0x8e,0xb0]
-famoming.ps	ft2, ft8(fp)
+famoming.ps	ft2, ft8, (fp)
 
-# CHECK-INST: famominl.pi	ft6, fs2(a0)
+# CHECK-INST: famominl.pi	ft6, fs2, (a0)
 # CHECK-ENC: encoding: [0x0b,0x43,0xa9,0x2e]
-famominl.pi	ft6, fs2(a0)
+famominl.pi	ft6, fs2, (a0)
 
-# CHECK-INST: famominl.ps	ft5, ft4(s3)
+# CHECK-INST: famominl.ps	ft5, ft4, (s3)
 # CHECK-ENC: encoding: [0x8b,0x42,0x32,0x31]
-famominl.ps	ft5, ft4(s3)
+famominl.ps	ft5, ft4, (s3)
 
-# CHECK-INST: famominug.pi	ft7, fs10(s1)
+# CHECK-INST: famominug.pi	ft7, fs10, (s1)
 # CHECK-ENC: encoding: [0x8b,0x43,0x9d,0xbe]
-famominug.pi	ft7, fs10(s1)
+famominug.pi	ft7, fs10, (s1)
 
-# CHECK-INST: famominul.pi	fa6, fs10(tp)
+# CHECK-INST: famominul.pi	fa6, fs10, (tp)
 # CHECK-ENC: encoding: [0x0b,0x48,0x4d,0x3e]
-famominul.pi	fa6, fs10(tp)
+famominul.pi	fa6, fs10, (tp)
 
-# CHECK-INST: famoorg.pi	ft9, fs8(gp)
+# CHECK-INST: famoorg.pi	ft9, fs8, (gp)
 # CHECK-ENC: encoding: [0x8b,0x4e,0x3c,0x9e]
-famoorg.pi	ft9, fs8(gp)
+famoorg.pi	ft9, fs8, (gp)
 
-# CHECK-INST: famoorl.pi	fa0, ft8(s5)
+# CHECK-INST: famoorl.pi	fa0, ft8, (s5)
 # CHECK-ENC: encoding: [0x0b,0x45,0x5e,0x1f]
-famoorl.pi	fa0, ft8(s5)
+famoorl.pi	fa0, ft8, (s5)
 
-# CHECK-INST: famoswapg.pi	fs5, fs9(s10)
+# CHECK-INST: famoswapg.pi	fs5, fs9, (s10)
 # CHECK-ENC: encoding: [0x8b,0xca,0xac,0x8f]
-famoswapg.pi	fs5, fs9(s10)
+famoswapg.pi	fs5, fs9, (s10)
 
-# CHECK-INST: famoswapl.pi	fs0, fa4(s10)
+# CHECK-INST: famoswapl.pi	fs0, fa4, (s10)
 # CHECK-ENC: encoding: [0x0b,0x44,0xa7,0x0f]
-famoswapl.pi	fs0, fa4(s10)
+famoswapl.pi	fs0, fa4, (s10)
 
-# CHECK-INST: famoxorg.pi	fs7, ft9(t5)
+# CHECK-INST: famoxorg.pi	fs7, ft9, (t5)
 # CHECK-ENC: encoding: [0x8b,0xcb,0xee,0xa7]
-famoxorg.pi	fs7, ft9(t5)
+famoxorg.pi	fs7, ft9, (t5)
 
-# CHECK-INST: famoxorl.pi	fa7, fs7(a4)
+# CHECK-INST: famoxorl.pi	fa7, fs7, (a4)
 # CHECK-ENC: encoding: [0x8b,0xc8,0xeb,0x26]
-famoxorl.pi	fa7, fs7(a4)
+famoxorl.pi	fa7, fs7, (a4)
 
 #====----------------------------------------------------------------------===//
 # SIMD global
 #====----------------------------------------------------------------------===//
 
-# CHECK-INST: fgbg.ps	fs7, fs6(s0)
+# CHECK-INST: fgbg.ps	fs7, fs6, (s0)
 # CHECK-ENC: encoding: [0x8b,0x7b,0x8b,0x82]
-fgbg.ps	fs7, fs6(s0)
+fgbg.ps	fs7, fs6, (s0)
 
-# CHECK-INST: fghg.ps	fa4, fs8(s6)
+# CHECK-INST: fghg.ps	fa4, fs8, (s6)
 # CHECK-ENC: encoding: [0x0b,0x77,0x6c,0x8b]
-fghg.ps	fa4, fs8(s6)
+fghg.ps	fa4, fs8, (s6)
 
-# CHECK-INST: fgwg.ps	fa6, fs6(tp)
+# CHECK-INST: fgwg.ps	fa6, fs6, (tp)
 # CHECK-ENC: encoding: [0x0b,0x78,0x4b,0x92]
-fgwg.ps	fa6, fs6(tp)
+fgwg.ps	fa6, fs6, (tp)
 
 # CHECK-INST: flwg.ps	fs10, (a4)
 # CHECK-ENC: encoding: [0x0b,0x7d,0x07,0x12]
 flwg.ps	fs10, (a4)
 
-# CHECK-INST: fscbg.ps	fa6, fs5(t0)
+# CHECK-INST: fscbg.ps	fa6, fs5, (t0)
 # CHECK-ENC: encoding: [0x0b,0xf8,0x5a,0xc2]
-fscbg.ps	fa6, fs5(t0)
+fscbg.ps	fa6, fs5, (t0)
 
-# CHECK-INST: fschg.ps	fa3, fs9(s8)
+# CHECK-INST: fschg.ps	fa3, fs9, (s8)
 # CHECK-ENC: encoding: [0x8b,0xf6,0x8c,0xcb]
-fschg.ps	fa3, fs9(s8)
+fschg.ps	fa3, fs9, (s8)
 
-# CHECK-INST: fscwg.ps	ft4, fs9(s0)
+# CHECK-INST: fscwg.ps	ft4, fs9, (s0)
 # CHECK-ENC: encoding: [0x0b,0xf2,0x8c,0xd2]
-fscwg.ps	ft4, fs9(s0)
+fscwg.ps	ft4, fs9, (s0)
 
 # CHECK-INST: fswg.ps	fa5, (t5)
 # CHECK-ENC: encoding: [0x8b,0x77,0x0f,0x52]
@@ -458,33 +458,33 @@ fswg.ps	fa5, (t5)
 # SIMD local
 #====----------------------------------------------------------------------===//
 
-# CHECK-INST: fgbl.ps	fs3, ft11(ra)
+# CHECK-INST: fgbl.ps	fs3, ft11, (ra)
 # CHECK-ENC: encoding: [0x8b,0xf9,0x1f,0x80]
-fgbl.ps	fs3, ft11(ra)
+fgbl.ps	fs3, ft11, (ra)
 
-# CHECK-INST: fghl.ps	ft1, fs2(s5)
+# CHECK-INST: fghl.ps	ft1, fs2, (s5)
 # CHECK-ENC: encoding: [0x8b,0x70,0x59,0x89]
-fghl.ps	ft1, fs2(s5)
+fghl.ps	ft1, fs2, (s5)
 
-# CHECK-INST: fgwl.ps	ft6, fs2(gp)
+# CHECK-INST: fgwl.ps	ft6, fs2, (gp)
 # CHECK-ENC: encoding: [0x0b,0x73,0x39,0x90]
-fgwl.ps	ft6, fs2(gp)
+fgwl.ps	ft6, fs2, (gp)
 
 # CHECK-INST: flwl.ps	fs1, (t2)
 # CHECK-ENC: encoding: [0x8b,0xf4,0x03,0x10]
 flwl.ps	fs1, (t2)
 
-# CHECK-INST: fscbl.ps	ft5, ft7(s5)
+# CHECK-INST: fscbl.ps	ft5, ft7, (s5)
 # CHECK-ENC: encoding: [0x8b,0xf2,0x53,0xc1]
-fscbl.ps	ft5, ft7(s5)
+fscbl.ps	ft5, ft7, (s5)
 
-# CHECK-INST: fschl.ps	fs8, ft1(t1)
+# CHECK-INST: fschl.ps	fs8, ft1, (t1)
 # CHECK-ENC: encoding: [0x0b,0xfc,0x60,0xc8]
-fschl.ps	fs8, ft1(t1)
+fschl.ps	fs8, ft1, (t1)
 
-# CHECK-INST: fscwl.ps	fs0, ft11(ra)
+# CHECK-INST: fscwl.ps	fs0, ft11, (ra)
 # CHECK-ENC: encoding: [0x0b,0xf4,0x1f,0xd0]
-fscwl.ps	fs0, ft11(ra)
+fscwl.ps	fs0, ft11, (ra)
 
 # CHECK-INST: fswl.ps	ft7, (t2)
 # CHECK-ENC: encoding: [0x8b,0xf3,0x03,0x50]

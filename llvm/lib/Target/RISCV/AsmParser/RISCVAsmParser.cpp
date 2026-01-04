@@ -2982,14 +2982,6 @@ bool RISCVAsmParser::parseInstruction(ParseInstructionInfo &Info,
       return true;
   }
 
-  // Last two operands can be of the "reg(reg)" form on ETSOC1,
-  // with no comma between them
-  if (STI->hasFeature(RISCV::FeatureVendorXAIFsimd) && getLexer().is(AsmToken::LParen)) {
-    // Parse next operand
-    if (parseOperand(Operands, Name))
-      return true;
-  }
-
   if (getParser().parseEOL("unexpected token")) {
     getParser().eatToEndOfStatement();
     return true;

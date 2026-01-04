@@ -132,16 +132,16 @@ def FBCI_PS_PASSTHRU_EX : Pseudo<(outs FPR256:$rd),
 multiclass ETOpsRdF1R2G<bits<7> funct7, string opcodestr> {
    def "" : RVInstR<funct7, 0b001, OPC_ET_MEM_PS,
                  (outs FPR256:$rd),
-                 (ins FPR256:$rs1, GPR:$rs2),
-                 opcodestr, "$rd, ${rs1}(${rs2})">;
+                 (ins FPR256:$rs1, GPRMemZeroOffset:$rs2),
+                 opcodestr, "$rd, ${rs1}, ${rs2}">;
    def _EX : Pseudo<
                  (outs FPR256:$rd),
-                 (ins FPR256:$rs1, GPR:$rs2, MR0:$m0), [],
-                 opcodestr, "$rd, ${rs1}(${rs2}), $m0">;
+                 (ins FPR256:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [],
+                 opcodestr, "$rd, ${rs1}, ${rs2}, $m0">;
     def _PASSTHRU_EX : Pseudo<
                  (outs FPR256:$rd),
-                 (ins FPR256:$in, FPR256:$rs1, GPR:$rs2, MR0:$m0), [],
-                 opcodestr, "$rd, ${rs1}(${rs2}), $m0"> {
+                 (ins FPR256:$in, FPR256:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [],
+                 opcodestr, "$rd, ${rs1}, ${rs2}, $m0"> {
          let Constraints = "$rd = $in";
    }
 }
@@ -154,12 +154,12 @@ defm FGB_PS : ETOpsRdF1R2G<0b0100100, "fgb.ps">;
 multiclass ETOpsR3R1R2<bits<7> funct7, bits<3> funct3, string opcodestr> {
    def "" : RVInstET12<funct7, funct3, OPC_ET_MEM_PS,
                   (outs),
-                  (ins FPR256:$rs3, FPR256:$rs1, GPR:$rs2),
-                  opcodestr, "$rs3, ${rs1}(${rs2})">;
+                  (ins FPR256:$rs3, FPR256:$rs1, GPRMemZeroOffset:$rs2),
+                  opcodestr, "$rs3, ${rs1}, ${rs2}">;
    def _EX : Pseudo<
                  (outs),
-                 (ins FPR256:$rs3, FPR256:$rs1, GPR:$rs2, MR0:$m0), [],
-                  opcodestr, "$rs3, ${rs1}(${rs2}), $m0">;
+                 (ins FPR256:$rs3, FPR256:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [],
+                  opcodestr, "$rs3, ${rs1}, ${rs2}, $m0">;
 }
 let hasSideEffects = 0, mayLoad = 0, mayStore = 1 in {
 defm FSCW_PS : ETOpsR3R1R2<0b1110000, 0b001, "fscw.ps">;
@@ -540,12 +540,12 @@ defm FPACKREPH_PI :
 multiclass ETOpsRdR1R2G32<bits<7> funct7, string opcodestr> {
     def "" : RVInstR<funct7, 0b001, OPC_ET_MEM_PS,
                  (outs FPR256:$rd),
-                 (ins GPR:$rs1, GPR:$rs2),
-                 opcodestr, "$rd, ${rs1}(${rs2})">;
+                 (ins GPR:$rs1, GPRMemZeroOffset:$rs2),
+                 opcodestr, "$rd, ${rs1}, ${rs2}">;
     def _EX : Pseudo<
                  (outs FPR256:$rd),
-                 (ins GPR:$rs1, GPR:$rs2, MR0:$m0), [],
-                 opcodestr, "$rd, ${rs1}(${rs2}), m0">;
+                 (ins GPR:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [],
+                 opcodestr, "$rd, ${rs1}, ${rs2}, m0">;
 }
 
 let mayLoad = 1 in {
@@ -557,12 +557,12 @@ defm FG32B_PS : ETOpsRdR1R2G32<0b0000100, "fg32b.ps">;
 multiclass ETOpsR3R1R2SC32<bits<7> funct7, string opcodestr> {
    def "" : RVInstET12<funct7, 0b001, OPC_ET_MEM_PS,
                   (outs),
-                  (ins FPR256:$rs3, GPR:$rs1, GPR:$rs2),
-                  opcodestr, "$rs3, ${rs1}(${rs2})">;
+                  (ins FPR256:$rs3, GPR:$rs1, GPRMemZeroOffset:$rs2),
+                  opcodestr, "$rs3, ${rs1}, ${rs2}">;
    def _EX : Pseudo<
                  (outs),
-                 (ins FPR256:$rs3, GPR:$rs1, GPR:$rs2, MR0:$m0), [],
-                  opcodestr, "$rs3, ${rs1}(${rs2}), $m0">;
+                 (ins FPR256:$rs3, GPR:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [],
+                  opcodestr, "$rs3, ${rs1}, ${rs2}, $m0">;
 }
 let mayStore = 1 in {
 defm FSC32W_PS : ETOpsR3R1R2SC32<0b1010000, "fsc32w.ps">;
@@ -617,14 +617,14 @@ defm FSWG_PS : ETOpsFs3Rs1<0b0101001, "fswg.ps">;
 
 multiclass ETOpsRdR1R2FG<bits<7> funct7, bits<3> funct3, string opcodestr> {
    def "" : RVInstR<funct7, funct3, OPC_ET_MEM_PS, (outs FPR256:$rd),
-            (ins FPR256:$rs1, GPR:$rs2), opcodestr,
-            "$rd, ${rs1}(${rs2})">;
+            (ins FPR256:$rs1, GPRMemZeroOffset:$rs2), opcodestr,
+            "$rd, ${rs1}, ${rs2}">;
    def _EX : Pseudo<(outs FPR256:$rd),
-            (ins FPR256:$rs1, GPR:$rs2, MR0:$m0), [], opcodestr,
-            "$rd, ${rs1}(${rs2}), $m0">;
+            (ins FPR256:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [], opcodestr,
+            "$rd, ${rs1}, ${rs2}, $m0">;
    def _PASSTHRU_EX : Pseudo<(outs FPR256:$rd),
-            (ins FPR256:$in, FPR256:$rs1, GPR:$rs2, MR0:$m0), [], opcodestr,
-            "$rd, ${rs1}(${rs2}), $m0"> {
+            (ins FPR256:$in, FPR256:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0), [], opcodestr,
+            "$rd, ${rs1}, ${rs2}, $m0"> {
       let Constraints = "$rd = $in";
    }
 }
@@ -637,12 +637,12 @@ defm FGWL_PS : ETOpsRdR1R2FG<0b1001000, 0b111, "fgwl.ps">;
 
 multiclass ETOpsR3R1R2FS<bits<7> funct7, bits<3> funct3, string opcodestr> {
   def "" : RVInstET12<funct7, funct3, OPC_ET_MEM_PS, (outs),
-            (ins FPR256:$rs3, FPR256:$rs1, GPR:$rs2), opcodestr,
-            "${rs3}, ${rs1}(${rs2})">;
+            (ins FPR256:$rs3, FPR256:$rs1, GPRMemZeroOffset:$rs2), opcodestr,
+            "${rs3}, ${rs1}, ${rs2}">;
   def _EX : Pseudo<(outs),
-            (ins FPR256:$rs3, FPR256:$rs1, GPR:$rs2, MR0:$m0),
+            (ins FPR256:$rs3, FPR256:$rs1, GPRMemZeroOffset:$rs2, MR0:$m0),
             [], opcodestr,
-            "${rs3}, ${rs1}(${rs2}), $m0">;
+            "${rs3}, ${rs1}, ${rs2}, $m0">;
 }
 
 let mayStore = 1 in {
