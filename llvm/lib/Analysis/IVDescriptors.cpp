@@ -784,57 +784,33 @@ RecurrenceDescriptor::isFindIVPattern(RecurKind Kind, Loop *TheLoop,
         (isFindLastIVRecurrenceKind(Kind) && !SE.isKnownPositive(Step)))
       return std::nullopt;
 
-    // Check if the minimum (FindLast) or maximum (FindFirst) value of the
-    // recurrence type can be used as a sentinel value. The maximum acceptable
-    // range for the induction variable, called the valid range will exclude
-    // <sentinel value>, where <sentinel value> is
-    // [Signed|Unsigned]Min(<recurrence type>) for FindLastIV or
-    // [Signed|Unsigned]Max(<recurrence type>) for FindFirstIV.
-    // TODO: This range restriction can be lifted by adding an additional
-    // virtual OR reduction.
-    auto CheckRange = [&](bool IsSigned) {
+    // The IV must not wrap for the reduction to be correct (smax/smin requires
+    // monotonic IV). Check if signed or unsigned variant is safe and return
+    // the appropriate recurrence kind.
+    auto *AddRec = cast<SCEVAddRecExpr>(AR);
+    auto IsSafeForVariant = [&](bool IsSigned) {
+      if (IsSigned ? AddRec->hasNoSignedWrap() : AddRec->hasNoUnsignedWrap())
+        return true;
+
+      // If the range doesn't wrap, the IV is monotonic.
       const ConstantRange IVRange =
           IsSigned ? SE.getSignedRange(AR) : SE.getUnsignedRange(AR);
-      unsigned NumBits = Ty->getIntegerBitWidth();
-      ConstantRange ValidRange = ConstantRange::getEmpty(NumBits);
-      if (isFindLastIVRecurrenceKind(Kind)) {
-        APInt Sentinel = IsSigned ? APInt::getSignedMinValue(NumBits)
-                                  : APInt::getMinValue(NumBits);
-        ValidRange = ConstantRange::getNonEmpty(Sentinel + 1, Sentinel);
-      } else {
-        if (IsSigned)
-          ValidRange =
-              ConstantRange::getNonEmpty(APInt::getSignedMinValue(NumBits),
-                                         APInt::getSignedMaxValue(NumBits) - 1);
-        else
-          ValidRange = ConstantRange::getNonEmpty(
-              APInt::getMinValue(NumBits), APInt::getMaxValue(NumBits) - 1);
-      }
-
-      LLVM_DEBUG(dbgs() << "LV: "
-                        << (isFindLastIVRecurrenceKind(Kind) ? "FindLastIV"
-                                                             : "FindFirstIV")
-                        << " valid range is " << ValidRange
-                        << ", and the range of " << *AR << " is " << IVRange
-                        << "\n");
-
-      // Ensure the induction variable does not wrap around by verifying that
-      // its range is fully contained within the valid range.
-      return ValidRange.contains(IVRange);
+      return !IVRange.isFullSet() &&
+             !(IsSigned ? IVRange.isSignWrappedSet() : IVRange.isWrappedSet());
     };
+
     if (isFindLastIVRecurrenceKind(Kind)) {
-      if (CheckRange(true))
+      if (IsSafeForVariant(/*IsSigned=*/true))
         return RecurKind::FindLastIVSMax;
-      if (CheckRange(false))
+      if (IsSafeForVariant(/*IsSigned=*/false))
         return RecurKind::FindLastIVUMax;
       return std::nullopt;
     }
     assert(isFindFirstIVRecurrenceKind(Kind) &&
            "Kind must either be a FindLastIV or FindFirstIV");
-
-    if (CheckRange(true))
+    if (IsSafeForVariant(/*IsSigned=*/true))
       return RecurKind::FindFirstIVSMin;
-    if (CheckRange(false))
+    if (IsSafeForVariant(/*IsSigned=*/false))
       return RecurKind::FindFirstIVUMin;
     return std::nullopt;
   };

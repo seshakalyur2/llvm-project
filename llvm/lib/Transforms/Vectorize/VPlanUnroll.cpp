@@ -371,12 +371,20 @@ void UnrollState::unrollBlock(VPBlockBase *VPB) {
         match(&R, m_VPInstruction<VPInstruction::ComputeAnyOfResult>(
                       m_VPValue(), m_VPValue(), m_VPValue(Op1))) ||
         match(&R, m_VPInstruction<VPInstruction::ComputeReductionResult>(
-                      m_VPValue(), m_VPValue(Op1))) ||
-        match(&R, m_VPInstruction<VPInstruction::ComputeFindIVResult>(
-                      m_VPValue(), m_VPValue(), m_VPValue(), m_VPValue(Op1)))) {
+                      m_VPValue(), m_VPValue(Op1)))) {
       addUniformForAllParts(cast<VPInstruction>(&R));
       for (unsigned Part = 1; Part != UF; ++Part)
         R.addOperand(getValueForPart(Op1, Part));
+      continue;
+    }
+    // ComputeFindIVResult has format [PhiR, Start, CondOrSentinel, IV0, IV1,
+    // ...], with IV starting at operand 3.
+    if (auto *VPI = dyn_cast<VPInstruction>(&R);
+        VPI && VPI->getOpcode() == VPInstruction::ComputeFindIVResult) {
+      addUniformForAllParts(VPI);
+      VPValue *IVOp = VPI->getOperand(3);
+      for (unsigned Part = 1; Part != UF; ++Part)
+        R.addOperand(getValueForPart(IVOp, Part));
       continue;
     }
     VPValue *Op0;
