@@ -124,9 +124,8 @@ SARIFDiagnostic::Node &SARIFDiagnostic::Node::getParent() {
 
 SARIFDiagnostic::Node &SARIFDiagnostic::Node::getForkableParent() {
   Node *Ptr = this;
-  while (Ptr->getLevel() <=
-         DiagnosticsEngine::Note) // The forkable node here "is and only is"
-                                  // warning/error/fatal.
+  // The forkable node here "is and only is" warning/error/fatal.
+  while (Ptr->getLevel() <= DiagnosticsEngine::Note)
     Ptr = &Ptr->getParent();
   return *Ptr;
 }
