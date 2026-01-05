@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <execution>
+#include <functional>
 #include <iterator>
 
 void test() {
@@ -25,4 +26,6 @@ void test() {
   std::any_of(std::execution::par, std::begin(a), std::end(a), pred);         // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
   std::none_of(std::execution::par, std::begin(a), std::end(a), pred);        // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
   std::is_partitioned(std::execution::par, std::begin(a), std::end(a), pred); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+  std::min_element(std::execution::par, std::begin(a), std::end(a));          // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+  std::min_element(std::execution::par, std::begin(a), std::end(a), std::less<int>()); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
 }
