@@ -1339,18 +1339,19 @@ mlir::LogicalResult CIRToLLVMCastOpLowering::matchAndRewrite(
     mlir::Type dstType = castOp.getType();
     mlir::Value llvmSrcVal = adaptor.getSrc();
     cir::IntType srcIntType =
-    mlir::cast<cir::IntType>(elementTypeIfVector(srcType));
+        mlir::cast<cir::IntType>(elementTypeIfVector(srcType));
     cir::IntType dstIntType =
         mlir::cast<cir::IntType>(elementTypeIfVector(dstType));
-    uint64_t numElements =
-        mlir::cast<cir::VectorType>(srcType).getSize();
+    uint64_t numElements = mlir::cast<cir::VectorType>(srcType).getSize();
 
-    auto width = numElements * srcIntType.getWidth();
-    auto convertIntTypeOp = rewriter.create<mlir::LLVM::BitcastOp>(castOp.getLoc(), rewriter.getIntegerType(width),
-                                                       llvmSrcVal);
+    unsigned width = numElements * srcIntType.getWidth();
+    auto convertIntTypeOp = rewriter.create<mlir::LLVM::BitcastOp>(
+        castOp.getLoc(), rewriter.getIntegerType(width), llvmSrcVal);
     // truncate to the destination integer type
-    auto dstWidth = dstIntType.getWidth();
-    auto srcWidth = mlir::cast<mlir::IntegerType>(convertIntTypeOp.getResult().getType()).getWidth();
+    unsigned dstWidth = dstIntType.getWidth();
+    unsigned srcWidth =
+        mlir::cast<mlir::IntegerType>(convertIntTypeOp.getResult().getType())
+            .getWidth();
     auto truncOp = rewriter.create<mlir::LLVM::TruncOp>(
         convertIntTypeOp.getLoc(), rewriter.getIntegerType(dstWidth),
         convertIntTypeOp.getResult());
@@ -3612,11 +3613,9 @@ mlir::LogicalResult CIRToLLVMVecCmpOpLowering::matchAndRewrite(
 
   // LLVM IR vector comparison returns a vector of i1. This one-bit vector
   // must be sign-extended to the correct result type.
-  auto vecElementType = elementTypeIfVector(op.getType());
-  if (auto intType = mlir::dyn_cast<cir::IntType>(vecElementType))
-  {
-    if (intType.getWidth() == 1)
-    {
+  mlir::Type vecElementType = elementTypeIfVector(op.getType());
+  if (auto intType = mlir::dyn_cast<cir::IntType>(vecElementType)) {
+    if (intType.getWidth() == 1) {
       rewriter.replaceOp(op, bitResult);
       return mlir::success();
     }
