@@ -139,8 +139,7 @@ define float @select_one_float(float %a, float %b, float %c, float %d) {
 ; P8-LABEL: select_one_float:
 ; P8:       # %bb.0: # %entry
 ; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, eq
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB5_2
+; P8-NEXT:    bne cr0, .LBB5_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB5_2: # %entry
@@ -150,8 +149,7 @@ define float @select_one_float(float %a, float %b, float %c, float %d) {
 ; P9-LABEL: select_one_float:
 ; P9:       # %bb.0: # %entry
 ; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, eq
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB5_2
+; P9-NEXT:    bne cr0, .LBB5_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB5_2: # %entry
@@ -167,8 +165,7 @@ define float @select_one_float_nsz(float %a, float %b, float %c, float %d) {
 ; P8-LABEL: select_one_float_nsz:
 ; P8:       # %bb.0: # %entry
 ; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, eq
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB6_2
+; P8-NEXT:    bne cr0, .LBB6_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB6_2: # %entry
@@ -178,8 +175,7 @@ define float @select_one_float_nsz(float %a, float %b, float %c, float %d) {
 ; P9-LABEL: select_one_float_nsz:
 ; P9:       # %bb.0: # %entry
 ; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, eq
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB6_2
+; P9-NEXT:    bne cr0, .LBB6_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB6_2: # %entry
@@ -194,9 +190,8 @@ entry:
 define double @select_one_double(double %a, double %b, double %c, double %d) {
 ; P8-LABEL: select_one_double:
 ; P8:       # %bb.0: # %entry
-; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, eq
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB7_2
+; P8-NEXT:    xscmpudp cr0, f1, f2
+; P8-NEXT:    bne cr0, .LBB7_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB7_2: # %entry
@@ -205,9 +200,8 @@ define double @select_one_double(double %a, double %b, double %c, double %d) {
 ;
 ; P9-LABEL: select_one_double:
 ; P9:       # %bb.0: # %entry
-; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, eq
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB7_2
+; P9-NEXT:    xscmpudp cr0, f1, f2
+; P9-NEXT:    bne cr0, .LBB7_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB7_2: # %entry
@@ -269,8 +263,7 @@ define float @select_oge_float(float %a, float %b, float %c, float %d) {
 ; P8-LABEL: select_oge_float:
 ; P8:       # %bb.0: # %entry
 ; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, lt
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB10_2
+; P8-NEXT:    bge cr0, .LBB10_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB10_2: # %entry
@@ -280,8 +273,7 @@ define float @select_oge_float(float %a, float %b, float %c, float %d) {
 ; P9-LABEL: select_oge_float:
 ; P9:       # %bb.0: # %entry
 ; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, lt
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB10_2
+; P9-NEXT:    bge cr0, .LBB10_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB10_2: # %entry
@@ -296,9 +288,8 @@ entry:
 define double @select_oge_double(double %a, double %b, double %c, double %d) {
 ; P8-LABEL: select_oge_double:
 ; P8:       # %bb.0: # %entry
-; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, lt
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB11_2
+; P8-NEXT:    xscmpudp cr0, f1, f2
+; P8-NEXT:    bge cr0, .LBB11_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB11_2: # %entry
@@ -307,9 +298,8 @@ define double @select_oge_double(double %a, double %b, double %c, double %d) {
 ;
 ; P9-LABEL: select_oge_double:
 ; P9:       # %bb.0: # %entry
-; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, lt
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB11_2
+; P9-NEXT:    xscmpudp cr0, f1, f2
+; P9-NEXT:    bge cr0, .LBB11_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB11_2: # %entry
@@ -543,8 +533,7 @@ define float @select_ole_float(float %a, float %b, float %c, float %d) {
 ; P8-LABEL: select_ole_float:
 ; P8:       # %bb.0: # %entry
 ; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, gt
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB22_2
+; P8-NEXT:    ble cr0, .LBB22_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB22_2: # %entry
@@ -554,8 +543,7 @@ define float @select_ole_float(float %a, float %b, float %c, float %d) {
 ; P9-LABEL: select_ole_float:
 ; P9:       # %bb.0: # %entry
 ; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, gt
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB22_2
+; P9-NEXT:    ble cr0, .LBB22_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB22_2: # %entry
@@ -570,9 +558,8 @@ entry:
 define double @select_ole_double(double %a, double %b, double %c, double %d) {
 ; P8-LABEL: select_ole_double:
 ; P8:       # %bb.0: # %entry
-; P8-NEXT:    fcmpu cr0, f1, f2
-; P8-NEXT:    crnor 4*cr5+lt, un, gt
-; P8-NEXT:    bc 12, 4*cr5+lt, .LBB23_2
+; P8-NEXT:    xscmpudp cr0, f1, f2
+; P8-NEXT:    ble cr0, .LBB23_2
 ; P8-NEXT:  # %bb.1: # %entry
 ; P8-NEXT:    fmr f3, f4
 ; P8-NEXT:  .LBB23_2: # %entry
@@ -581,9 +568,8 @@ define double @select_ole_double(double %a, double %b, double %c, double %d) {
 ;
 ; P9-LABEL: select_ole_double:
 ; P9:       # %bb.0: # %entry
-; P9-NEXT:    fcmpu cr0, f1, f2
-; P9-NEXT:    crnor 4*cr5+lt, un, gt
-; P9-NEXT:    bc 12, 4*cr5+lt, .LBB23_2
+; P9-NEXT:    xscmpudp cr0, f1, f2
+; P9-NEXT:    ble cr0, .LBB23_2
 ; P9-NEXT:  # %bb.1: # %entry
 ; P9-NEXT:    fmr f3, f4
 ; P9-NEXT:  .LBB23_2: # %entry
@@ -637,14 +623,11 @@ define double @onecmp1(double %a, double %y, double %z) {
 ; P8:       # %bb.0: # %entry
 ; P8-NEXT:    vspltisw v2, 1
 ; P8-NEXT:    xvcvsxwdp vs0, vs34
-; P8-NEXT:    fcmpu cr0, f1, f0
-; P8-NEXT:    bc 12, lt, .LBB26_3
+; P8-NEXT:    xscmpudp cr0, f1, f0
+; P8-NEXT:    blt cr0, .LBB26_2
 ; P8-NEXT:  # %bb.1: # %entry
-; P8-NEXT:    fcmpu cr0, f1, f1
-; P8-NEXT:    bc 12, un, .LBB26_3
-; P8-NEXT:  # %bb.2: # %entry
 ; P8-NEXT:    fmr f3, f2
-; P8-NEXT:  .LBB26_3: # %entry
+; P8-NEXT:  .LBB26_2: # %entry
 ; P8-NEXT:    fmr f1, f3
 ; P8-NEXT:    blr
 ;
@@ -652,14 +635,11 @@ define double @onecmp1(double %a, double %y, double %z) {
 ; P9:       # %bb.0: # %entry
 ; P9-NEXT:    vspltisw v2, 1
 ; P9-NEXT:    xvcvsxwdp vs0, vs34
-; P9-NEXT:    fcmpu cr0, f1, f0
-; P9-NEXT:    bc 12, lt, .LBB26_3
+; P9-NEXT:    xscmpudp cr0, f1, f0
+; P9-NEXT:    blt cr0, .LBB26_2
 ; P9-NEXT:  # %bb.1: # %entry
-; P9-NEXT:    fcmpu cr0, f1, f1
-; P9-NEXT:    bc 12, un, .LBB26_3
-; P9-NEXT:  # %bb.2: # %entry
 ; P9-NEXT:    fmr f3, f2
-; P9-NEXT:  .LBB26_3: # %entry
+; P9-NEXT:  .LBB26_2: # %entry
 ; P9-NEXT:    fmr f1, f3
 ; P9-NEXT:    blr
 entry:
