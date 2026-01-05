@@ -18,6 +18,7 @@
 #include "llvm/Analysis/LazyCallGraph.h"
 #include "llvm/IR/Constant.h"
 #include "llvm/IR/InstIterator.h"
+#include "llvm/IR/InstrTypes.h"
 #include "llvm/IR/Instruction.h"
 #include "llvm/IR/PassManager.h"
 #include "llvm/IR/PassManagerImpl.h"
@@ -451,6 +452,19 @@ PreservedAnalyses DevirtSCCRepeatedPass::run(LazyCallGraph::SCC &InitialC,
             return true;
           }
         }
+      } else {
+        // If a return value of a indirect call is replaced by some non-call
+        // value, it means one of the following TWO cases happens:
+        // 1. The indirect call is replaced by a direct call, and thus we can
+        //    infer the return value straighforwardly through the callee.
+        //    -->
+        //    Devirtualization happened.
+        // 2. The indirect call is unreachable, and thus is replaced by `poison`
+        //    by SimplifyCFG.
+        //    -->
+        //    The function is more simplified.
+        // In both cases, we can require a repeat of the inline pipeline
+        return true;
       }
       return false;
     });
