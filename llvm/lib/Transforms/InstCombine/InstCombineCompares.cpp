@@ -3571,9 +3571,14 @@ Instruction *InstCombinerImpl::foldICmpInstWithConstant(ICmpInst &Cmp) {
       if (Instruction *I = foldICmpTruncConstant(Cmp, TI, *C))
         return I;
 
-    if (auto *II = dyn_cast<IntrinsicInst>(Cmp.getOperand(0)))
-      if (Instruction *I = foldICmpIntrinsicWithConstant(Cmp, II, *C))
-        return I;
+    {
+      IntrinsicInst *II;
+      bool Frozen;
+      if (match(Cmp.getOperand(0), m_MaybeFrozen(m_AnyIntrinsic(II), Frozen))) {
+        if (Instruction *I = foldICmpIntrinsicWithConstant(Cmp, II, *C, Frozen))
+          return I;
+      }
+    }
 
     // (extractval ([s/u]subo X, Y), 0) == 0 --> X == Y
     // (extractval ([s/u]subo X, Y), 0) != 0 --> X != Y
@@ -4181,12 +4186,23 @@ foldICmpOfCmpIntrinsicWithConstant(CmpPredicate Pred, IntrinsicInst *I,
   return new ICmpInst(*NewPredicate, LHS, RHS);
 }
 
-/// Fold an icmp with LLVM intrinsic and constant operand: icmp Pred II, C.
+/// Fold an icmp with a (potentially frozen) LLVM intrinsic and constant
+/// operand:
+///   icmp Pred II, C
+/// OR
+///   icmp Pred (freeze II), C
+/// The boolean (Frozen) is used to indicate the presence of the freeze
+/// instruction.
 Instruction *InstCombinerImpl::foldICmpIntrinsicWithConstant(ICmpInst &Cmp,
                                                              IntrinsicInst *II,
-                                                             const APInt &C) {
-  ICmpInst::Predicate Pred = Cmp.getPredicate();
+                                                             const APInt &C,
+                                                             bool Frozen) {
+  // TODO(@cofibrant): check which of the other intrinsics can be supported with
+  // special casing for frozen output and support these.
+  if (Frozen && II->getIntrinsicID() != Intrinsic::abs)
+    return nullptr;
 
+  ICmpInst::Predicate Pred = Cmp.getPredicate();
   // Handle folds that apply for any kind of icmp.
   switch (II->getIntrinsicID()) {
   default:
@@ -4282,6 +4298,44 @@ Instruction *InstCombinerImpl::foldICmpIntrinsicWithConstant(ICmpInst &Cmp,
                             II->getArgOperand(1));
     }
     break;
+  case Intrinsic::abs: {
+    if (!Cmp.getOperand(0)->hasOneUse())
+      return nullptr;
+
+    Value *X = II->getArgOperand(0);
+    APInt IntMinIsPoison =
+        dyn_cast<ConstantInt>(II->getArgOperand(1))->getValue();
+
+    // abs(X) u> K --> K >= 0 ? `X + K u> 2 * K` : `false`
+    if (Pred == CmpInst::ICMP_UGT) {
+      if (C.isNegative()) {
+        Cmp.replaceAllUsesWith(ConstantInt::getFalse(Ty));
+        return nullptr;
+      }
+
+      Value *XPlusC = Builder.CreateAdd(X, ConstantInt::get(Ty, C));
+      if (Frozen)
+        XPlusC = Builder.CreateFreeze(XPlusC);
+      return new ICmpInst(ICmpInst::ICMP_UGT, XPlusC,
+                          ConstantInt::get(Ty, 2 * C));
+    }
+
+    // abs(X) u< K --> K >= 1 ? `X + (K - 1) u<= 2 * (K - 1)` : K != 0
+    if (Pred == CmpInst::ICMP_ULT) {
+      if (C.slt(1)) {
+        Cmp.replaceAllUsesWith(ConstantInt::getBool(Ty, !C.isZero()));
+        return nullptr;
+      }
+
+      Value *XPlusCDec = Builder.CreateAdd(X, ConstantInt::get(Ty, C - 1));
+      if (Frozen)
+        XPlusCDec = Builder.CreateFreeze(XPlusCDec);
+      return new ICmpInst(ICmpInst::ICMP_ULE, XPlusCDec,
+                          ConstantInt::get(Ty, 2 * (C - 1)));
+    }
+
+    break;
+  }
   default:
     break;
   }
@@ -7598,51 +7652,6 @@ Instruction *InstCombinerImpl::foldICmpCommutative(CmpPredicate Pred,
       }
       default:
         llvm_unreachable("Invalid predicate!");
-      }
-    }
-  }
-
-  // abs(X) u> K --> K >= 0 ? `X + K u> 2 * K`              : `false`
-  // If abs(INT_MIN) is poison:
-  // abs(X) u< K --> K >= 1 ? `X + (K - 1) u<= 2 * (K - 1)` : K != 0
-  {
-    Value *X;
-    ConstantInt *C, *K;
-    bool Frozen = false;
-    if ((match(Op0,
-               m_Intrinsic<Intrinsic::abs>(m_Value(X), m_ConstantInt(C))) ||
-         (Frozen = match(Op0, m_Freeze(m_Intrinsic<Intrinsic::abs>(
-                                  m_Value(X), m_ConstantInt(C)))))) &&
-        match(Op1, m_ConstantInt(K))) {
-      const APInt KValue = K->getValue();
-
-      if (Pred == CmpInst::ICMP_UGT) {
-        if (KValue.isNegative())
-          return replaceInstUsesWith(CxtI,
-                                     ConstantInt::getFalse(CxtI.getType()));
-
-        Value *XPlusK = Builder.CreateAdd(X, K);
-        if (Frozen)
-          XPlusK = Builder.CreateFreeze(XPlusK);
-        return replaceInstUsesWith(
-            CxtI, Builder.CreateICmpUGT(
-                      XPlusK, ConstantInt::get(K->getType(), 2 * KValue)));
-      }
-
-      if (Pred == CmpInst::ICMP_ULT && !C->getValue().isZero()) {
-        if (KValue.slt(1))
-          return replaceInstUsesWith(
-              CxtI, KValue.isZero() ? ConstantInt::getFalse(CxtI.getType())
-                                    : ConstantInt::getTrue(CxtI.getType()));
-
-        Value *XPlusKDec =
-            Builder.CreateAdd(X, ConstantInt::get(K->getType(), KValue - 1));
-        if (Frozen)
-          XPlusKDec = Builder.CreateFreeze(XPlusKDec);
-        return replaceInstUsesWith(
-            CxtI,
-            Builder.CreateICmpULE(
-                XPlusKDec, ConstantInt::get(K->getType(), 2 * (KValue - 1))));
       }
     }
   }

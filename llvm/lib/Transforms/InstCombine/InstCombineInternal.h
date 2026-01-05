@@ -786,7 +786,8 @@ public:
                                                  BinaryOperator *BO,
                                                  const APInt &C);
   Instruction *foldICmpIntrinsicWithConstant(ICmpInst &ICI, IntrinsicInst *II,
-                                             const APInt &C);
+                                             const APInt &C,
+                                             bool Frozen = false);
   Instruction *foldICmpEqIntrinsicWithConstant(ICmpInst &ICI, IntrinsicInst *II,
                                                const APInt &C);
   Instruction *foldICmpBitCast(ICmpInst &Cmp);
