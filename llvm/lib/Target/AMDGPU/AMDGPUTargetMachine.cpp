@@ -241,6 +241,10 @@ static cl::opt<WWMRegisterRegAlloc::FunctionPassCtor, false,
                 cl::init(&useDefaultRegisterAllocator),
                 cl::desc("Register allocator to use for WWM registers"));
 
+static cl::opt<bool> EnableCondBarrier("amdgpu-enable-cond-barrier",
+                                       cl::Hidden, cl::init(false),
+                                       cl::desc("Enable SI_COND_BARRIER pseudo instruction expansion"));
+
 static void initializeDefaultSGPRRegisterAllocatorOnce() {
   RegisterRegAlloc::FunctionPassCtor Ctor = SGPRRegisterRegAlloc::getDefault();
 
@@ -598,6 +602,7 @@ extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void LLVMInitializeAMDGPUTarget() {
   initializeAMDGPURewriteAGPRCopyMFMALegacyPass(*PR);
   initializeAMDGPURewriteOutArgumentsPass(*PR);
   initializeAMDGPURewriteUndefForPHILegacyPass(*PR);
+  initializeAMDGPUExpandCondBarrierPass(*PR);
   initializeSIAnnotateControlFlowLegacyPass(*PR);
   initializeAMDGPUInsertDelayAluLegacyPass(*PR);
   initializeAMDGPULowerVGPREncodingLegacyPass(*PR);
@@ -1763,7 +1768,13 @@ void GCNPassConfig::addPostRegAlloc() {
   addPass(&SIFixVGPRCopiesID);
   if (getOptLevel() > CodeGenOptLevel::None)
     addPass(&SIOptimizeExecMaskingLegacyID);
+
   TargetPassConfig::addPostRegAlloc();
+
+  // Add ExpandCondBarrier pass AFTER standard post-RA pseudo expansion
+  // SI_COND_BARRIER returns false from SIInstrInfo::expandPostRAPseudo()
+  if (EnableCondBarrier)
+    addPass(&AMDGPUExpandCondBarrierID);
 }
 
 void GCNPassConfig::addPreSched2() {
