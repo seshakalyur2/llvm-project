@@ -1021,3 +1021,27 @@ func.func @warp_mismatch_rank(%laneid: index) {
   }
   return
 }
+
+// -----
+
+func.func @launch_negative_workgroup_attributions(%sz : index) {
+  // expected-error@+1 {{expected non-negative workgroup_attributions}}
+  "gpu.launch"(%sz, %sz, %sz, %sz, %sz, %sz) ({})
+      {operandSegmentSizes = array<i32: 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0>,
+       workgroup_attributions = -1 : i64}
+      : (index, index, index, index, index, index) -> ()
+  return
+}
+
+// -----
+
+module {
+  gpu.module @gpu_funcs {
+    // expected-error@+1 {{expected non-negative workgroup_attributions}}
+    "gpu.func"() ({
+    ^bb0:
+      gpu.return
+    }) {function_type = () -> (), sym_name = "gpu_func_negative_workgroup_attributions",
+         workgroup_attributions = -1 : i64} : () -> ()
+  }
+}
