@@ -24,6 +24,7 @@ namespace llvm {
 struct Align;
 struct MachineJumpTableEntry;
 class Constant;
+class ConstantPtrAuth;
 class DataLayout;
 class Function;
 class GlobalObject;
@@ -303,6 +304,11 @@ public:
   virtual MCSymbol *getFunctionEntryPointSymbol(const GlobalValue *Func,
                                                 const TargetMachine &TM) const {
     return nullptr;
+  }
+
+  virtual bool
+  canEmitConstantPtrAuthAsIRelative(const ConstantPtrAuth *CPA) const {
+    return false;
   }
 
 protected:
