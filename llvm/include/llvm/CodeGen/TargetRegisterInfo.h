@@ -662,6 +662,10 @@ public:
     return false;
   }
 
+  /// Returns the physical register that holds condition flags (status flags)
+  /// for conditional branches on this target.
+  virtual MCRegister getStatusFlagsRegister() const { return MCRegister(); }
+
   /// Prior to adding the live-out mask to a stackmap or patchpoint
   /// instruction, provide the target the opportunity to adjust it (mainly to
   /// remove pseudo-registers that should be ignored).

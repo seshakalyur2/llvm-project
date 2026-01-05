@@ -1435,3 +1435,7 @@ bool AArch64RegisterInfo::isIgnoredCVReg(MCRegister LLVMReg) const {
   return (LLVMReg >= AArch64::Z0 && LLVMReg <= AArch64::Z31) ||
          (LLVMReg >= AArch64::P0 && LLVMReg <= AArch64::P15);
 }
+
+MCRegister AArch64RegisterInfo::getStatusFlagsRegister() const {
+  return AArch64::NZCV;
+}

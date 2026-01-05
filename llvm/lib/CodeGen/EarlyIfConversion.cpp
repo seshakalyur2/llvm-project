@@ -55,10 +55,17 @@ BlockInstrLimit("early-ifcvt-limit", cl::init(30), cl::Hidden,
 static cl::opt<bool> Stress("stress-early-ifcvt", cl::Hidden,
   cl::desc("Turn all knobs to 11"));
 
+// Enable analysis of hard-to-predict branches (conditions derived from loads).
+static cl::opt<bool> EnableHardToPredictAnalysis(
+    "enable-early-ifcvt-hard-to-predict", cl::Hidden, cl::init(true),
+    cl::desc("Enable hard-to-predict branch analysis for if-conversion"));
+
 STATISTIC(NumDiamondsSeen,  "Number of diamonds");
 STATISTIC(NumDiamondsConv,  "Number of diamonds converted");
 STATISTIC(NumTrianglesSeen, "Number of triangles");
 STATISTIC(NumTrianglesConv, "Number of triangles converted");
+STATISTIC(NumDataDependant,
+          "Number of data dependent conditional branches encountered");
 
 //===----------------------------------------------------------------------===//
 //                                 SSAIfConv
@@ -811,6 +818,9 @@ class EarlyIfConverter {
   MachineTraceMetrics::Ensemble *MinInstr = nullptr;
   SSAIfConv IfConv;
 
+  // Cache for operand memory analysis.
+  DenseMap<Register, bool> OperandMemoryCache;
+
 public:
   EarlyIfConverter(MachineDominatorTree &DT, MachineLoopInfo &LI,
                    MachineTraceMetrics &MTM)
@@ -823,6 +833,8 @@ private:
   bool tryConvertIf(MachineBasicBlock *);
   void invalidateTraces();
   bool shouldConvertIf();
+  bool isConditionDataDependent();
+  bool doOperandsComeFromMemory(Register Reg);
 };
 
 class EarlyIfConverterLegacy : public MachineFunctionPass {
@@ -896,6 +908,142 @@ void EarlyIfConverter::invalidateTraces() {
   Traces->verifyAnalysis();
 }
 
+/// Check if a register's value comes from a memory load by walking the
+/// def-use chain. Results are cached for virtual registers only.
+bool EarlyIfConverter::doOperandsComeFromMemory(Register Reg) {
+  if (!Reg.isVirtual())
+    return false;
+
+  // Check cache first.
+  auto It = OperandMemoryCache.find(Reg);
+  if (It != OperandMemoryCache.end())
+    return It->second;
+
+  // Walk the def-use chain.
+  SmallPtrSet<const MachineInstr *, 16> Visited;
+  SmallVector<const MachineInstr *, 16> Worklist;
+  SmallVector<Register, 16> VisitedRegs;
+
+  MachineInstr *DefMI = MRI->getVRegDef(Reg);
+  // The operand is defined outside of the function - it does not
+  // come from memory access.
+  if (!DefMI) {
+    OperandMemoryCache[Reg] = false;
+    return false;
+  }
+
+  Worklist.push_back(DefMI);
+  VisitedRegs.push_back(Reg);
+
+  while (!Worklist.empty()) {
+    const MachineInstr *MI = Worklist.pop_back_val();
+    if (!Visited.insert(MI).second)
+      continue;
+
+    // Check if this instruction is a load.
+    if (MI->mayLoad()) {
+      LLVM_DEBUG(dbgs() << "Operand comes from load: " << *MI);
+      // Cache all visited virtual registers as coming from memory.
+      for (Register Reg : VisitedRegs)
+        OperandMemoryCache[Reg] = true;
+      return true;
+    }
+
+    // Walk through all register use operands and find their definitions.
+    for (const MachineOperand &MO : MI->operands()) {
+      if (!MO.isReg() || !MO.isUse())
+        continue;
+      Register UseReg = MO.getReg();
+      if (!UseReg.isVirtual())
+        continue;
+
+      // Check cache for this operand.
+      auto CacheIt = OperandMemoryCache.find(UseReg);
+      if (CacheIt != OperandMemoryCache.end()) {
+        if (CacheIt->second) {
+          for (Register Reg : VisitedRegs)
+            OperandMemoryCache[Reg] = true;
+          return true;
+        }
+        continue;
+      }
+
+      MachineInstr *UseDef = MRI->getVRegDef(UseReg);
+      if (UseDef && !Visited.count(UseDef)) {
+        Worklist.push_back(UseDef);
+        VisitedRegs.push_back(UseReg);
+      }
+    }
+  }
+
+  // No load found, cache all visited virtual registers as not from memory.
+  for (Register Reg : VisitedRegs)
+    OperandMemoryCache[Reg] = false;
+  return false;
+}
+
+/// Check if the branch condition is data-dependent (comes from memory loads).
+bool EarlyIfConverter::isConditionDataDependent() {
+  MachineBasicBlock::iterator BranchIt = IfConv.Head->getFirstTerminator();
+  if (BranchIt == IfConv.Head->end())
+    return false;
+
+  // Get the status flags register from the target. If the target hasn't
+  // implemented this hook, we skip physical register analysis entirely
+  // and fallback to the previous behavior.
+  MCRegister StatusFlagsReg = TRI->getStatusFlagsRegister();
+
+  if (!StatusFlagsReg.isValid())
+    return false;
+
+  for (const MachineOperand &MO : BranchIt->operands()) {
+    if (!MO.isReg() || !MO.isUse())
+      continue;
+    Register Reg = MO.getReg();
+
+    if (Reg.isVirtual()) {
+      if (doOperandsComeFromMemory(Reg)) {
+        LLVM_DEBUG(dbgs() << "Condition is data-dependent (from memory)\n");
+        ++NumDataDependant;
+        return true;
+      }
+    } else if (Reg.isPhysical() && TRI->regsOverlap(Reg, StatusFlagsReg)) {
+      // For the status flags register (e.g., NZCV on AArch64),
+      // search backwards to find the defining instruction.
+      for (auto I = std::prev(BranchIt);; --I) {
+        // Check if this instruction defines the status flags register.
+        bool FoundDef = false;
+        for (const MachineOperand &DefMO : I->operands()) {
+          if (DefMO.isReg() && DefMO.isDef() &&
+              TRI->regsOverlap(DefMO.getReg(), StatusFlagsReg)) {
+            FoundDef = true;
+            break;
+          }
+        }
+
+        if (FoundDef) {
+          for (const MachineOperand &DefMO : I->operands()) {
+            if (!DefMO.isReg() || !DefMO.isUse())
+              continue;
+            Register DefReg = DefMO.getReg();
+            if (DefReg.isVirtual() && doOperandsComeFromMemory(DefReg)) {
+              LLVM_DEBUG(dbgs()
+                         << "Condition is data-dependent (from memory)\n");
+              ++NumDataDependant;
+              return true;
+            }
+          }
+          break;
+        }
+
+        if (I == IfConv.Head->begin())
+          break;
+      }
+    }
+  }
+  return false;
+}
+
 // Adjust cycles with downward saturation.
 static unsigned adjCycles(unsigned Cyc, int Delta) {
   if (Delta < 0 && Cyc + Delta > Cyc)
@@ -963,11 +1111,30 @@ bool EarlyIfConverter::shouldConvertIf() {
   unsigned MinCrit = std::min(TBBTrace.getCriticalPath(),
                               FBBTrace.getCriticalPath());
 
-  // Set a somewhat arbitrary limit on the critical path extension we accept.
-  unsigned CritLimit = SchedModel.MispredictPenalty/2;
+  // Set a limit on the critical path extension we accept.
+  // When hard-to-predict analysis is enabled, use full MispredictPenalty for
+  // hard-to-predict branches, half for others. Otherwise use half for all.
+  bool DataDependent = false;
+  if (EnableHardToPredictAnalysis) {
+    DataDependent = isConditionDataDependent();
+  }
+  unsigned CritLimit = DataDependent ? SchedModel.MispredictPenalty
+                                     : SchedModel.MispredictPenalty / 2;
 
   MachineBasicBlock &MBB = *IfConv.Head;
   MachineOptimizationRemarkEmitter MORE(*MBB.getParent(), nullptr);
+
+  // Emit analysis remark about data-dependent condition.
+  if (DataDependent) {
+    MORE.emit([&]() {
+      return MachineOptimizationRemarkAnalysis(DEBUG_TYPE,
+                                               "DataDependentCondition",
+                                               MBB.back().getDebugLoc(), &MBB)
+             << "branch condition is data-dependent (from memory load), "
+             << "using higher CritLimit of " << ore::NV("CritLimit", CritLimit)
+             << " cycles";
+    });
+  }
 
   // If-conversion only makes sense when there is unexploited ILP. Compute the
   // maximum-ILP resource length of the trace after if-conversion. Compare it

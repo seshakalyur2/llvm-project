@@ -1,22 +1,14 @@
 # RUN: llc -mtriple=aarch64 -mcpu=apple-m1 -run-pass=early-ifcvt -o - %s | FileCheck %s
 
-# Test early if-conversion with a hard-to-predict branch (load-dependent condition).
-
-# The new heuristic in If Conversion added by this PR assumes that conditional
-# branches that originate from memory (and not function arguments) are data
-# dependent, and therefore more difficult to predict based on branch history alone.
-# In that case, we can be more aggressive with if-conversion and apply the full
-# mispredict penalty.
-
 # CHECK-LABEL: name: load_to_cond_branch
-
-# Current behavior: NOT converted
 # CHECK: bb.0:
 # CHECK: LDRWui
-# CHECK: Bcc
-# CHECK: bb.1:
-# CHECK: bb.2:
-# CHECK: PHI
+# CHECK: SUBSWri
+# CHECK: MADDWrrr
+# CHECK: MADDWrrr
+# CHECK: CSELWr
+# CHECK-NOT: Bcc
+# CHECK-NOT: PHI
 
 --- |
   define i32 @load_to_cond_branch(ptr %p, i32 %x, i32 %y) {
