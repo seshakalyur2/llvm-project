@@ -406,8 +406,23 @@ void SarifDocumentWriter::appendResult(const SarifResult &Result) {
 
   if (!Result.RelatedLocations.empty()) {
     json::Array ReLocs;
-    for (auto &Range : Result.RelatedLocations) {
-      ReLocs.emplace_back(createLocation(createPhysicalLocation(Range)));
+    for (auto &RelatedLocation : Result.RelatedLocations) {
+      const SarifChildResult* ChildResultPtr = std::get_if<SarifChildResult>(&RelatedLocation);
+      const CharSourceRange* CharSourceRangePtr = std::get_if<CharSourceRange>(&RelatedLocation);
+      if (ChildResultPtr) {
+        json::Object Object;
+        Object.insert(
+            {"message", createMessage(ChildResultPtr->DiagnosticMessage)});
+        if (ChildResultPtr->Locations.size() >= 1)
+          for (auto &kv :
+               createLocation(createPhysicalLocation(ChildResultPtr->Locations[0])))
+            Object.insert({kv.getFirst(), kv.getSecond()});
+        Object.insert({"properties",
+                       json::Object{{"nestingLevel", ChildResultPtr->Nesting}}});
+        ReLocs.emplace_back(std::move(Object));
+      } else if (CharSourceRangePtr) {
+        ReLocs.emplace_back(createLocation(createPhysicalLocation(*CharSourceRangePtr)));
+      }
     }
     Ret["relatedLocations"] = std::move(ReLocs);
   }
