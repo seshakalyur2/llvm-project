@@ -2946,6 +2946,10 @@ static VPRecipeBase *optimizeMaskToEVL(VPValue *HeaderMask,
     return VEPRClone;
   };
 
+  auto MatchVecEndVF = m_c_Mul(
+      m_SpecificSInt(-1),
+      m_Sub(m_ZExtOrTruncOrSelf(m_Specific(&Plan->getVF())), m_SpecificInt(1)));
+
   if (match(&CurRecipe,
             m_MaskedLoad(m_VPValue(Addr), m_RemoveMask(HeaderMask, Mask))) &&
       !cast<VPWidenLoadRecipe>(CurRecipe).isReverse())
@@ -2956,7 +2960,7 @@ static VPRecipeBase *optimizeMaskToEVL(VPValue *HeaderMask,
   if (match(&CurRecipe, m_Reverse(m_VPValue(ReversedVal))) &&
       match(ReversedVal,
             m_MaskedLoad(m_VPValue(EndPtr), m_RemoveMask(HeaderMask, Mask))) &&
-      match(EndPtr, m_VecEndPtr(m_VPValue(Addr), m_VPValue())) &&
+      match(EndPtr, m_VecEndPtr(m_VPValue(Addr), MatchVecEndVF)) &&
       cast<VPWidenLoadRecipe>(ReversedVal)->isReverse()) {
     auto *LoadR = new VPWidenLoadEVLRecipe(
         *cast<VPWidenLoadRecipe>(ReversedVal), AdjustEndPtr(EndPtr), EVL, Mask);
@@ -2976,7 +2980,7 @@ static VPRecipeBase *optimizeMaskToEVL(VPValue *HeaderMask,
   if (match(&CurRecipe,
             m_MaskedStore(m_VPValue(EndPtr), m_Reverse(m_VPValue(ReversedVal)),
                           m_RemoveMask(HeaderMask, Mask))) &&
-      match(EndPtr, m_VecEndPtr(m_VPValue(Addr), m_VPValue())) &&
+      match(EndPtr, m_VecEndPtr(m_VPValue(Addr), MatchVecEndVF)) &&
       cast<VPWidenStoreRecipe>(CurRecipe).isReverse()) {
     auto *NewReverse = new VPWidenIntrinsicRecipe(
         Intrinsic::experimental_vp_reverse,
