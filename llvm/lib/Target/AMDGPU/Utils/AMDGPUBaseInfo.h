@@ -1121,6 +1121,24 @@ struct Waitcnt {
   }
 };
 
+/// Represents the hardware counter limits for different wait count types.
+struct HardwareLimits {
+  unsigned LoadcntMax; // Corresponds to Vmcnt prior to gfx12.
+  unsigned ExpcntMax;
+  unsigned DscntMax;     // Corresponds to LGKMcnt prior to gfx12.
+  unsigned StorecntMax;  // Corresponds to VScnt in gfx10/gfx11.
+  unsigned SamplecntMax; // gfx12+ only.
+  unsigned BvhcntMax;    // gfx12+ only.
+  unsigned KmcntMax;     // gfx12+ only.
+  unsigned XcntMax;      // gfx1250.
+
+  HardwareLimits() = default;
+
+  /// Initializes hardware limits from ISA version.
+  /// \p HasExtendedWaitCounts should be true for gfx12+.
+  HardwareLimits(const IsaVersion &IV, bool HasExtendedWaitCounts);
+};
+
 // The following methods are only meaningful on targets that support
 // S_WAITCNT.
 
