@@ -450,6 +450,12 @@ PreservedAnalyses DevirtSCCRepeatedPass::run(LazyCallGraph::SCC &InitialC,
             LLVM_DEBUG(dbgs() << "Found devirtualized call: " << *CB << "\n");
             return true;
           }
+        } else {
+          // If we can replace an indirect call return value with some non-call
+          // value, a further optimization must exist after we replace the
+          // indirect call with a direct call.
+          // So we treat this case as a devirtualization.
+          return true;
         }
       }
       return false;
