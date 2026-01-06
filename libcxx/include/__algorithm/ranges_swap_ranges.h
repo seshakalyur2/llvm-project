@@ -11,6 +11,7 @@
 
 #include <__algorithm/in_in_result.h>
 #include <__algorithm/iterator_operations.h>
+#include <__algorithm/min.h>
 #include <__algorithm/swap_ranges.h>
 #include <__config>
 #include <__iterator/concepts.h>
@@ -41,9 +42,26 @@ struct __swap_ranges {
     requires indirectly_swappable<_I1, _I2>
   _LIBCPP_HIDE_FROM_ABI constexpr swap_ranges_result<_I1, _I2>
   operator()(_I1 __first1, _S1 __last1, _I2 __first2, _S2 __last2) const {
-    auto __ret = std::__swap_ranges<_RangeAlgPolicy>(
-        std::move(__first1), std::move(__last1), std::move(__first2), std::move(__last2));
-    return {std::move(__ret.first), std::move(__ret.second)};
+    if constexpr (sized_sentinel_for<_I1, _S1> && sized_sentinel_for<_I2, _S2> &&
+                  (random_access_iterator<_I1> || random_access_iterator<_I2>)) {
+      auto __offset = std::min(__last1 - __first1, __last2 - __first2);
+
+      if constexpr (random_access_iterator<_I1>) {
+        auto __ret = std::__swap_ranges<_RangeAlgPolicy>(__first1, __first1 + __offset, std::move(__first2));
+        return {std::move(__ret.first), std::move(__ret.second)};
+      } else {
+        auto __ret = std::__swap_ranges<_RangeAlgPolicy>(__first2, __first2 + __offset, std::move(__first1));
+        return {std::move(__ret.first), std::move(__ret.second)};
+      }
+    } else {
+      while (__first1 != __last1 && __first2 != __last2) {
+        ranges::iter_swap(__first1, __first2);
+        ++__first1;
+        ++__first2;
+      }
+
+      return {std::move(__first1), std::move(__first2)};
+    }
   }
 
   template <input_range _R1, input_range _R2>
