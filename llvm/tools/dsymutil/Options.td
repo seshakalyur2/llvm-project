@@ -108,6 +108,13 @@ def fat64: F<"fat64">,
 def update: F<"update">,
   HelpText<"Updates existing dSYM files to contain the latest accelerator tables and other DWARF optimizations.">,
   Group<grp_general>;
+
+def allow_section_header_offset_overflow : F<"allow-section-header-offset-overflow">,
+  HelpText<"Allow emitting a section offset (32-bit) that, when applied, would exceed the Mach-O 4GB limit. "
+           "This leverages the fact that the offset can be computed as a 64-bit value if the sections are ordered (always the case for dsymutil). "
+           "Note that this generates an invalid Mach-O and requires explicit support by the tools that will need to consume it.">,
+  Group<grp_general>;
+
 def: Flag<["-"], "u">,
   Alias<update>,
   HelpText<"Alias for --update">,
