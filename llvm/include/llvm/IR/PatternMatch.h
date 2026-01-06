@@ -267,6 +267,29 @@ template <typename LTy, typename RTy> struct match_combine_and {
   }
 };
 
+// Combine two pattern matchers matching L || R, but record which of the two
+// matchers matched (if either).
+template <typename LTy, typename RTy> struct bind_or_ty {
+  LTy L;
+  RTy R;
+  bool &MatchedLeft;
+
+  bind_or_ty(const LTy &Left, const RTy &Right, bool &B)
+      : L(Left), R(Right), MatchedLeft(B) {}
+
+  template <typename ITy> bool match(ITy *V) const {
+    if (L.match(V)) {
+      MatchedLeft = true;
+      return true;
+    }
+
+    MatchedLeft = false;
+    if (R.match(V))
+      return true;
+    return false;
+  }
+};
+
 /// Combine two pattern matchers matching L || R
 template <typename LTy, typename RTy>
 inline match_combine_or<LTy, RTy> m_CombineOr(const LTy &L, const RTy &R) {
@@ -277,6 +300,13 @@ inline match_combine_or<LTy, RTy> m_CombineOr(const LTy &L, const RTy &R) {
 template <typename LTy, typename RTy>
 inline match_combine_and<LTy, RTy> m_CombineAnd(const LTy &L, const RTy &R) {
   return match_combine_and<LTy, RTy>(L, R);
+}
+
+/// Combine two pattern matchers matching L || R, but record which of the two
+/// matchers matched (if either).
+template <typename LTy, typename RTy>
+inline bind_or_ty<LTy, RTy> m_BindOr(const LTy &L, const RTy &R, bool &B) {
+  return bind_or_ty<LTy, RTy>(L, R, B);
 }
 
 template <typename APTy> struct ap_match {
@@ -925,6 +955,12 @@ inline bind_ty<ConstantExpr> m_ConstantExpr(ConstantExpr *&C) { return C; }
 /// Match a basic block value, capturing it if we match.
 inline bind_ty<BasicBlock> m_BasicBlock(BasicBlock *&V) { return V; }
 inline bind_ty<const BasicBlock> m_BasicBlock(const BasicBlock *&V) {
+  return V;
+}
+
+/// Match any intrinsic call, capturing it if we match.
+inline bind_ty<IntrinsicInst> m_AnyIntrinsic(IntrinsicInst *&V) { return V; }
+inline bind_ty<const IntrinsicInst> m_AnyIntrinsic(const IntrinsicInst *&V) {
   return V;
 }
 
@@ -1976,6 +2012,14 @@ m_c_Select(const LHS &L, const RHS &R) {
 template <typename OpTy>
 inline OneOps_match<OpTy, Instruction::Freeze> m_Freeze(const OpTy &Op) {
   return OneOps_match<OpTy, Instruction::Freeze>(Op);
+}
+
+/// Matches skipping up to one freeze instruction, recording whether the freeze
+/// was skipped.
+template <typename OpTy>
+inline bind_or_ty<OneOps_match<OpTy, Instruction::Freeze>, OpTy>
+m_MaybeFrozen(const OpTy &Op, bool &Frozen) {
+  return m_BindOr(OneOps_match<OpTy, Instruction::Freeze>(Op), Op, Frozen);
 }
 
 /// Matches InsertElementInst.
