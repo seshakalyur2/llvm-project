@@ -819,7 +819,7 @@ class EarlyIfConverter {
   MachineTraceMetrics::Ensemble *MinInstr = nullptr;
   SSAIfConv IfConv;
 
-  // Cache for operand memory analysis.
+  /// Cache for operand memory analysis.
   DenseMap<Register, bool> OperandMemoryCache;
 
 public:
@@ -910,7 +910,10 @@ void EarlyIfConverter::invalidateTraces() {
 }
 
 /// Check if a register's value comes from a memory load by walking the
-/// def-use chain. Results are cached for virtual registers only.
+/// def-use chain. We want to prioritize converting branches which
+/// depend on values loaded from memory (unless they are loop invariant,
+/// or come from a constant pool).
+/// Results are cached for virtual registers only.
 bool EarlyIfConverter::doOperandsComeFromMemory(Register Reg) {
   if (!Reg.isVirtual())
     return false;
@@ -978,10 +981,11 @@ bool EarlyIfConverter::doOperandsComeFromMemory(Register Reg) {
         continue;
       }
 
-      MachineInstr *UseDef = MRI->getVRegDef(UseReg);
-      if (UseDef && !Visited.count(UseDef)) {
-        Worklist.push_back(UseDef);
-        VisitedRegs.push_back(UseReg);
+      if (MachineInstr *UseDef = MRI->getVRegDef(UseReg)) {
+        if (!Visited.count(UseDef)) {
+          Worklist.push_back(UseDef);
+          VisitedRegs.push_back(UseReg);
+        }
       }
     }
   }
@@ -1020,7 +1024,7 @@ bool EarlyIfConverter::isConditionDataDependent() {
     } else if (Reg.isPhysical() && TRI->regsOverlap(Reg, StatusFlagsReg)) {
       // For the status flags register (e.g., NZCV on AArch64),
       // search backwards to find the defining instruction.
-      for (auto I = std::prev(BranchIt);; --I) {
+      for (auto I = std::prev(BranchIt); I != IfConv.Head->begin(); --I) {
         // Check if this instruction defines the status flags register.
         bool FoundDef = false;
         for (const MachineOperand &DefMO : I->operands()) {
@@ -1037,17 +1041,12 @@ bool EarlyIfConverter::isConditionDataDependent() {
               continue;
             Register DefReg = DefMO.getReg();
             if (DefReg.isVirtual() && doOperandsComeFromMemory(DefReg)) {
-              LLVM_DEBUG(dbgs()
-                         << "Condition is data-dependent (from memory)\n");
               ++NumDataDependant;
               return true;
             }
           }
           break;
         }
-
-        if (I == IfConv.Head->begin())
-          break;
       }
     }
   }
@@ -1125,9 +1124,9 @@ bool EarlyIfConverter::shouldConvertIf() {
   // When hard-to-predict analysis is enabled, use full MispredictPenalty for
   // hard-to-predict branches, half for others. Otherwise use half for all.
   bool DataDependent = false;
-  if (EnableHardToPredictAnalysis) {
+  if (EnableHardToPredictAnalysis)
     DataDependent = isConditionDataDependent();
-  }
+
   unsigned CritLimit = DataDependent ? SchedModel.MispredictPenalty
                                      : SchedModel.MispredictPenalty / 2;
 
