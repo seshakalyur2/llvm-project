@@ -2448,13 +2448,17 @@ bool VectorCombine::foldShuffleOfBinops(Instruction &I) {
       M -= NumSrcElts;
   };
 
+  TTI::OperandValueInfo Op0Info, Op1Info;
   SmallVector<int> NewMask0(OldMask);
   TargetTransformInfo::ShuffleKind SK0 = TargetTransformInfo::SK_PermuteTwoSrc;
   if (X == Z) {
     llvm::for_each(NewMask0, ConvertToUnary);
     SK0 = TargetTransformInfo::SK_PermuteSingleSrc;
     Z = PoisonValue::get(BinOpTy);
-  }
+    Op0Info = TTI.getOperandInfo(X);
+  } else
+    Op0Info =
+        TTI.mergeInfo(TTI::getOperandInfo(X), TTI::getOperandInfo(Z), false);
 
   SmallVector<int> NewMask1(OldMask);
   TargetTransformInfo::ShuffleKind SK1 = TargetTransformInfo::SK_PermuteTwoSrc;
@@ -2462,7 +2466,10 @@ bool VectorCombine::foldShuffleOfBinops(Instruction &I) {
     llvm::for_each(NewMask1, ConvertToUnary);
     SK1 = TargetTransformInfo::SK_PermuteSingleSrc;
     W = PoisonValue::get(BinOpTy);
-  }
+    Op1Info = TTI.getOperandInfo(Y);
+  } else
+    Op1Info =
+        TTI.mergeInfo(TTI::getOperandInfo(Y), TTI::getOperandInfo(W), false);
 
   // Try to replace a binop with a shuffle if the shuffle is not costly.
   InstructionCost OldCost =
@@ -2513,11 +2520,12 @@ bool VectorCombine::foldShuffleOfBinops(Instruction &I) {
                                   CostKind, 0, nullptr, {Y, W});
 
   if (PredLHS == CmpInst::BAD_ICMP_PREDICATE) {
-    NewCost +=
-        TTI.getArithmeticInstrCost(LHS->getOpcode(), ShuffleDstTy, CostKind);
+    NewCost += TTI.getArithmeticInstrCost(LHS->getOpcode(), ShuffleDstTy,
+                                          CostKind, Op0Info, Op1Info);
   } else {
-    NewCost += TTI.getCmpSelInstrCost(LHS->getOpcode(), ShuffleCmpTy,
-                                      ShuffleDstTy, PredLHS, CostKind);
+    NewCost +=
+        TTI.getCmpSelInstrCost(LHS->getOpcode(), ShuffleCmpTy, ShuffleDstTy,
+                               PredLHS, CostKind, Op0Info, Op1Info);
   }
 
   LLVM_DEBUG(dbgs() << "Found a shuffle feeding two binops: " << I

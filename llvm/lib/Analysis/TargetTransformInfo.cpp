@@ -954,6 +954,29 @@ TargetTransformInfo::getOperandInfo(const Value *V) {
   return {OpInfo, OpProps};
 }
 
+TargetTransformInfo::OperandValueInfo
+TargetTransformInfo::mergeInfo(const Value *X, const Value *Y) {
+  return mergeInfo(getOperandInfo(X), getOperandInfo(Y), X == Y);
+}
+
+TargetTransformInfo::OperandValueInfo
+TargetTransformInfo::mergeInfo(const OperandValueInfo OpInfoX,
+                               const OperandValueInfo OpInfoY, bool IsEqual) {
+  OperandValueKind MergeKind = OK_AnyValue;
+  OperandValueProperties MergeProp = OP_None;
+  if (IsEqual)
+    return OpInfoX;
+
+  if (OpInfoX.isConstant() || OpInfoY.isConstant())
+    MergeKind = OK_NonUniformConstantValue;
+  else
+    MergeKind = OK_AnyValue;
+
+  MergeProp =
+      OpInfoX.Properties == OpInfoY.Properties ? OpInfoX.Properties : OP_None;
+  return {MergeKind, MergeProp};
+}
+
 InstructionCost TargetTransformInfo::getArithmeticInstrCost(
     unsigned Opcode, Type *Ty, TTI::TargetCostKind CostKind,
     OperandValueInfo Op1Info, OperandValueInfo Op2Info,
