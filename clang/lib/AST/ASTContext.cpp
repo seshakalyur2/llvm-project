@@ -5737,7 +5737,7 @@ QualType ASTContext::getBTFTagAttributedType(const BTFTypeTagAttr *BTFAttr,
 
 QualType ASTContext::getOverflowBehaviorType(const OverflowBehaviorAttr *Attr,
                                              QualType Underlying) const {
-  IdentifierInfo *II = Attr->getBehaviorKind();
+  const IdentifierInfo *II = Attr->getBehaviorKind();
   StringRef IdentName = II->getName();
   OverflowBehaviorType::OverflowBehaviorKind Kind;
   if (IdentName == "wrap") {
