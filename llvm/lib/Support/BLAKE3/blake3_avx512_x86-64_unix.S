@@ -16,21 +16,23 @@
 #define _CET_ENDBR
 #endif
 
-#ifdef __APPLE__
-#define HIDDEN .private_extern
+#if defined(__APPLE__)
+#define HIDDEN(symbol) .private_extern symbol
+#elif defined(__ELF__)
+#define HIDDEN(symbol) .hidden symbol
 #else
-#define HIDDEN .hidden
+#define HIDDEN(symbol)
 #endif
 
 .intel_syntax noprefix
-HIDDEN _blake3_hash_many_avx512
-HIDDEN blake3_hash_many_avx512
-HIDDEN blake3_compress_in_place_avx512
-HIDDEN _blake3_compress_in_place_avx512
-HIDDEN blake3_compress_xof_avx512
-HIDDEN _blake3_compress_xof_avx512
-HIDDEN blake3_xof_many_avx512
-HIDDEN _blake3_xof_many_avx512
+HIDDEN(_blake3_hash_many_avx512)
+HIDDEN(blake3_hash_many_avx512)
+HIDDEN(blake3_compress_in_place_avx512)
+HIDDEN(_blake3_compress_in_place_avx512)
+HIDDEN(blake3_compress_xof_avx512)
+HIDDEN(_blake3_compress_xof_avx512)
+HIDDEN(blake3_xof_many_avx512)
+HIDDEN(_blake3_xof_many_avx512)
 .global _blake3_hash_many_avx512
 .global blake3_hash_many_avx512
 .global blake3_compress_in_place_avx512
