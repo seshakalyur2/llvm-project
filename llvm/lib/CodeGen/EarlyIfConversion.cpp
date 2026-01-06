@@ -32,6 +32,7 @@
 #include "llvm/CodeGen/MachineOptimizationRemarkEmitter.h"
 #include "llvm/CodeGen/MachineRegisterInfo.h"
 #include "llvm/CodeGen/MachineTraceMetrics.h"
+#include "llvm/CodeGen/PseudoSourceValue.h"
 #include "llvm/CodeGen/Register.h"
 #include "llvm/CodeGen/TargetInstrInfo.h"
 #include "llvm/CodeGen/TargetRegisterInfo.h"
@@ -943,10 +944,19 @@ bool EarlyIfConverter::doOperandsComeFromMemory(Register Reg) {
     // Check if this instruction is a load.
     if (MI->mayLoad()) {
       LLVM_DEBUG(dbgs() << "Operand comes from load: " << *MI);
-      // Cache all visited virtual registers as coming from memory.
-      for (Register Reg : VisitedRegs)
-        OperandMemoryCache[Reg] = true;
-      return true;
+      // Check if the load is from a constant pool
+      bool IsConstantPoolLoad = false;
+      for (const auto &MOp : MI->memoperands()) {
+        if (const PseudoSourceValue *PSV = MOp->getPseudoValue())
+          if (PSV->isConstantPool()) {
+            LLVM_DEBUG(dbgs() << "Found constant pool load!\n");
+            IsConstantPoolLoad = true;
+          }
+        // Cache all visited virtual registers as coming from memory.
+        for (Register Reg : VisitedRegs)
+          OperandMemoryCache[Reg] = !IsConstantPoolLoad;
+        return !IsConstantPoolLoad;
+      }
     }
 
     // Walk through all register use operands and find their definitions.

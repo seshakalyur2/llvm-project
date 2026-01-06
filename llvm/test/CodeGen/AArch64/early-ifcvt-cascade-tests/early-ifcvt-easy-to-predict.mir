@@ -1,14 +1,11 @@
 # RUN: llc -mtriple=aarch64 -mcpu=apple-m1 -run-pass=early-ifcvt -o - %s | FileCheck %s
 
-# CHECK: bb.0:
-# CHECK: SUBSWri
-# CHECK: Bcc
-# CHECK: bb.1:
-# CHECK: bb.2:
-# CHECK: PHI
-
 --- |
   define i32 @arg_to_cond_branch(i32 %val, i32 %x, i32 %y) {
+    ret i32 0
+  }
+
+  define i32 @load_from_constant_pool_to_cond_branch(ptr %p, i32 %x, i32 %y) {
     ret i32 0
   }
 ...
@@ -21,6 +18,14 @@ liveins:
   - { reg: '$w1', virtual-reg: '%1' }
   - { reg: '$w2', virtual-reg: '%2' }
 body:             |
+  ; CHECK-LABEL: name: arg_to_cond_branch
+  ; CHECK: bb.0:
+  ; CHECK: SUBSWri
+  ; CHECK: Bcc
+  ; CHECK: bb.1:
+  ; CHECK: bb.2:
+  ; CHECK: PHI
+
   bb.1:
     successors: %bb.2(0x40000000), %bb.3(0x40000000)
     liveins: $w0, $w1, $w2
@@ -40,6 +45,46 @@ body:             |
 
   bb.3:
     %100:gpr32 = PHI %1, %bb.1, %21, %bb.2
+    $w0 = COPY %100
+    RET_ReallyLR implicit $w0
+...
+---
+name:            load_from_constant_pool_to_cond_branch
+alignment:       4
+tracksRegLiveness: true
+constants:
+  - id:          0
+    value:       i32 100
+    alignment:   4
+body:             |
+  ; CHECK-LABEL: name: load_from_constant_pool_to_cond_branch
+  ; CHECK: bb.0:
+  ; CHECK: SUBSWrr
+  ; CHECK: Bcc
+  ; CHECK: bb.1:
+  ; CHECK: bb.2:
+  ; CHECK: PHI
+  bb.0:
+    successors: %bb.1(0x40000000), %bb.2(0x40000000)
+    liveins: $w0, $w1, $w2
+
+    %0:gpr32 = COPY $w0
+    %1:gpr32 = COPY $w1
+    %2:gpr32 = COPY $w2
+    renamable $x8 = ADRP target-flags(aarch64-page) %const.0
+    %10:gpr32common = LDRWui killed renamable $x8, target-flags(aarch64-pageoff, aarch64-nc) %const.0 :: (load (s32) from constant-pool)
+    %11:gpr32 = SUBSWrr %0, %10, implicit-def $nzcv
+    Bcc 12, %bb.2, implicit $nzcv
+    B %bb.1
+
+  bb.1:
+    successors: %bb.2(0x80000000)
+
+    %20:gpr32 = MADDWrrr %1, %2, $wzr
+    %21:gpr32 = MADDWrrr %20, %1, $wzr
+
+  bb.2:
+    %100:gpr32 = PHI %1, %bb.0, %21, %bb.1
     $w0 = COPY %100
     RET_ReallyLR implicit $w0
 ...
