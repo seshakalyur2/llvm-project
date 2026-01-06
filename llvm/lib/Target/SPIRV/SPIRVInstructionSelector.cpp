@@ -2252,6 +2252,17 @@ static unsigned getBoolCmpOpcode(unsigned PredNum) {
     return SPIRV::OpLogicalEqual;
   case CmpInst::ICMP_NE:
     return SPIRV::OpLogicalNotEqual;
+  // LLVM i1 type is mapped to SPIRV::OpTypeBool.
+  // i1 can also be compared using these other opcodes.
+  case CmpInst::ICMP_SGE:
+  case CmpInst::ICMP_SGT:
+  case CmpInst::ICMP_SLE:
+  case CmpInst::ICMP_SLT:
+  case CmpInst::ICMP_UGE:
+  case CmpInst::ICMP_UGT:
+  case CmpInst::ICMP_ULE:
+  case CmpInst::ICMP_ULT:
+    return getICmpOpcode(Pred);
   default:
     llvm_unreachable("Unknown predicate type for Bool comparison");
   }
