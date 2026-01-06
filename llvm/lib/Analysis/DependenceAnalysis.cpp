@@ -3360,6 +3360,19 @@ bool DependenceInfo::tryDelinearizeFixedSize(
            "expected src and dst scev unknowns to be equal");
   });
 
+  // Try to use cached subscripts from BatchDelinearization.
+  if (BatchDelin && BatchDelin->isPopulated()) {
+    const auto *SrcSubs = BatchDelin->getSubscripts(Src);
+    const auto *DstSubs = BatchDelin->getSubscripts(Dst);
+    if (SrcSubs && DstSubs && SrcSubs->size() >= 2 && DstSubs->size() >= 2 &&
+        SrcSubs->size() == DstSubs->size()) {
+      SrcSubscripts.assign(SrcSubs->begin(), SrcSubs->end());
+      DstSubscripts.assign(DstSubs->begin(), DstSubs->end());
+      LLVM_DEBUG(dbgs() << "Using cached fixed-size delinearization results\n");
+      return true;
+    }
+  }
+
   const SCEV *ElemSize = SE->getElementSize(Src);
   assert(ElemSize == SE->getElementSize(Dst) && "Different element sizes");
   SmallVector<const SCEV *, 4> SrcSizes, DstSizes;
@@ -3428,16 +3441,78 @@ bool DependenceInfo::tryDelinearizeParametricSize(
   if (!SrcAR || !DstAR || !SrcAR->isAffine() || !DstAR->isAffine())
     return false;
 
+  SmallVector<const SCEV *, 4> Sizes;
+
+  // Try to use cached results from BatchDelinearization.
+  // This provides better precision by using terms from all accesses.
+  if (BatchDelin && BatchDelin->isPopulated()) {
+    const auto *CachedSizes = BatchDelin->getArraySizes(SrcBase);
+    if (CachedSizes) {
+      // Check element size compatibility.
+      const SCEV *CachedElemSize = BatchDelin->getElementSize(SrcBase);
+      if (CachedElemSize && CachedElemSize == ElementSize) {
+        Sizes.assign(CachedSizes->begin(), CachedSizes->end());
+
+        // Try to use pre-computed subscripts if available.
+        const auto *SrcSubs = BatchDelin->getSubscripts(Src);
+        const auto *DstSubs = BatchDelin->getSubscripts(Dst);
+        if (SrcSubs && DstSubs) {
+          SrcSubscripts.assign(SrcSubs->begin(), SrcSubs->end());
+          DstSubscripts.assign(DstSubs->begin(), DstSubs->end());
+
+          if (SrcSubscripts.size() >= 2 && DstSubscripts.size() >= 2 &&
+              SrcSubscripts.size() == DstSubscripts.size()) {
+            LLVM_DEBUG(dbgs() << "Using cached delinearization results\n");
+
+            // Validate the cached subscripts.
+            if (!DisableDelinearizationChecks)
+              if (!validateDelinearizationResult(*SE, Sizes, SrcSubscripts,
+                                                 SrcPtr) ||
+                  !validateDelinearizationResult(*SE, Sizes, DstSubscripts,
+                                                 DstPtr))
+                return false;
+
+            return true;
+          }
+        }
+
+        // Cache had sizes but not pre-computed subscripts for these
+        // instructions, or pre-computed subscripts failed validation.
+        // Compute subscripts using cached sizes.
+        LLVM_DEBUG(dbgs() << "Using cached array sizes for delinearization\n");
+        SrcSubscripts.clear();
+        DstSubscripts.clear();
+        computeAccessFunctions(*SE, SrcAR, SrcSubscripts, Sizes);
+        computeAccessFunctions(*SE, DstAR, DstSubscripts, Sizes);
+
+        if (SrcSubscripts.size() >= 2 && DstSubscripts.size() >= 2 &&
+            SrcSubscripts.size() == DstSubscripts.size()) {
+          if (!DisableDelinearizationChecks)
+            if (!validateDelinearizationResult(*SE, Sizes, SrcSubscripts,
+                                               SrcPtr) ||
+                !validateDelinearizationResult(*SE, Sizes, DstSubscripts,
+                                               DstPtr))
+              return false;
+
+          return true;
+        }
+      }
+    }
+  }
+
+  // Fall back to pairwise delinearization.
   // First step: collect parametric terms in both array references.
   SmallVector<const SCEV *, 4> Terms;
   collectParametricTerms(*SE, SrcAR, Terms);
   collectParametricTerms(*SE, DstAR, Terms);
 
   // Second step: find subscript sizes.
-  SmallVector<const SCEV *, 4> Sizes;
+  Sizes.clear();
   findArrayDimensions(*SE, Terms, Sizes, ElementSize);
 
   // Third step: compute the access functions for each subscript.
+  SrcSubscripts.clear();
+  DstSubscripts.clear();
   computeAccessFunctions(*SE, SrcAR, SrcSubscripts, Sizes);
   computeAccessFunctions(*SE, DstAR, DstSubscripts, Sizes);
 
