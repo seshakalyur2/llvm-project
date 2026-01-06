@@ -592,151 +592,142 @@ public:
 //===----------------------------------------------------------------------===//
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv1DOp>(LinalgOp op,
-                                              SmallVector<int64_t> *dilations,
-                                              SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv1DOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (isa<linalg::Conv1DOp>(op)) {
     // Conv1DOp has no strides/dilations attributes, default to 1.
-    *dilations = SmallVector<int64_t>(1, 1);
-    *strides = SmallVector<int64_t>(1, 1);
-    return true;
+    result.dilations = SmallVector<int64_t>(1, 1);
+    result.strides = SmallVector<int64_t>(1, 1);
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides);
   AffineExpr W = m.dim(0);
   AffineExpr w = m.dim(1);
 
-  return m.matchStride(/*iDim=*/0, /*fDim=*/0, /*oDim=*/0, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{m.strided(W, w, 0)},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/0, /*fDim=*/0, /*oDim=*/0, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{m.strided(W, w, 0)},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv1DNwcWcfOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv1DNwcWcfOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv1DNwcWcfOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr F = m.dim(2);
   AffineExpr w = m.dim(3);
   AffineExpr c = m.dim(4);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), c},
-                  /*filterMap=*/{w, c, F},
-                  /*outputMap=*/{N, W, F}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), c},
+                      /*filterMap=*/{w, c, F},
+                      /*outputMap=*/{N, W, F}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv1DNcwFcwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv1DNcwFcwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv1DNcwFcwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr F = m.dim(1);
   AffineExpr W = m.dim(2);
   AffineExpr c = m.dim(3);
   AffineExpr w = m.dim(4);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, c, m.strided(W, w, 0)},
-                  /*filterMap=*/{F, c, w},
-                  /*outputMap=*/{N, F, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, c, m.strided(W, w, 0)},
+                      /*filterMap=*/{F, c, w},
+                      /*outputMap=*/{N, F, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DOp>(LinalgOp op,
-                                              SmallVector<int64_t> *dilations,
-                                              SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (isa<linalg::Conv2DOp>(op)) {
     // Conv2DOp has no strides/dilations attributes, default to 1.
-    *dilations = SmallVector<int64_t>(2, 1);
-    *strides = SmallVector<int64_t>(2, 1);
-    return true;
+    result.dilations = SmallVector<int64_t>(2, 1);
+    result.strides = SmallVector<int64_t>(2, 1);
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr H = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr h = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/0, /*fDim=*/0, /*oDim=*/0, /*idx=*/0)
-      .matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{m.strided(H, h, 0), m.strided(W, w, 1)},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/0, /*fDim=*/0, /*oDim=*/0, /*idx=*/0)
+          .matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/1)
+          .matchMaps({/*inputMap=*/{m.strided(H, h, 0), m.strided(W, w, 1)},
+                      /*filterMap=*/{h, w},
+                      /*outputMap=*/{H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNhwcHwcfOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -745,33 +736,33 @@ bool isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfOp>(
   AffineExpr w = m.dim(5);
   AffineExpr c = m.dim(6);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
-                  /*filterMap=*/{h, w, c, F},
-                  /*outputMap=*/{N, H, W, F}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
+               /*filterMap=*/{h, w, c, F},
+               /*outputMap=*/{N, H, W, F}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNhwcHwcfQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -780,35 +771,35 @@ bool isaConvolutionOpOfType<linalg::Conv2DNhwcHwcfQOp>(
   AffineExpr w = m.dim(5);
   AffineExpr c = m.dim(6);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
-                  /*filterMap=*/{h, w, c, F},
-                  /*scalarMap=*/{},
-                  /*scalarMap=*/{},
-                  /*outputMap=*/{N, H, W, F}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
+               /*filterMap=*/{h, w, c, F},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, H, W, F}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNhwcFhwcOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -817,33 +808,33 @@ bool isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcOp>(
   AffineExpr w = m.dim(5);
   AffineExpr c = m.dim(6);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
-                  /*filterMap=*/{F, h, w, c},
-                  /*outputMap=*/{N, H, W, F}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
+               /*filterMap=*/{F, h, w, c},
+               /*outputMap=*/{N, H, W, F}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNhwcFhwcQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -852,35 +843,35 @@ bool isaConvolutionOpOfType<linalg::Conv2DNhwcFhwcQOp>(
   AffineExpr w = m.dim(5);
   AffineExpr c = m.dim(6);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
-                  /*filterMap=*/{F, h, w, c},
-                  /*scalarMap=*/{},
-                  /*scalarMap=*/{},
-                  /*outputMap=*/{N, H, W, F}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), c},
+               /*filterMap=*/{F, h, w, c},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, H, W, F}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNchwFchwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNchwFchwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNchwFchwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr F = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -889,33 +880,33 @@ bool isaConvolutionOpOfType<linalg::Conv2DNchwFchwOp>(
   AffineExpr h = m.dim(5);
   AffineExpr w = m.dim(6);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, c, m.strided(H, h, 0), m.strided(W, w, 1)},
-                  /*filterMap=*/{F, c, h, w},
-                  /*outputMap=*/{N, F, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, c, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{F, c, h, w},
+               /*outputMap=*/{N, F, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNchwFchwQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNchwFchwQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNchwFchwQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr F = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -924,35 +915,35 @@ bool isaConvolutionOpOfType<linalg::Conv2DNchwFchwQOp>(
   AffineExpr h = m.dim(5);
   AffineExpr w = m.dim(6);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, c, m.strided(H, h, 0), m.strided(W, w, 1)},
-                  /*filterMap=*/{F, c, h, w},
-                  /*scalarMap=*/{},
-                  /*scalarMap=*/{},
-                  /*outputMap=*/{N, F, H, W}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, c, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{F, c, h, w},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, F, H, W}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNgchwFgchwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNgchwFgchwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNgchwFgchwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr G = m.dim(1);
   AffineExpr F = m.dim(2);
@@ -962,34 +953,33 @@ bool isaConvolutionOpOfType<linalg::Conv2DNgchwFgchwOp>(
   AffineExpr h = m.dim(6);
   AffineExpr w = m.dim(7);
 
-  return m.matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/0)
-      .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/1)
-      .matchMaps(
-          {/*inputMap=*/{N, G, c, m.strided(H, h, 0), m.strided(W, w, 1)},
-           /*filterMap=*/{F, G, c, h, w},
-           /*outputMap=*/{N, G, F, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/0)
+          .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, G, c, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{F, G, c, h, w},
+               /*outputMap=*/{N, G, F, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNgchwGfchwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr G = m.dim(1);
   AffineExpr F = m.dim(2);
@@ -999,34 +989,33 @@ bool isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwOp>(
   AffineExpr h = m.dim(6);
   AffineExpr w = m.dim(7);
 
-  return m.matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/0)
-      .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/1)
-      .matchMaps(
-          {/*inputMap=*/{N, G, c, m.strided(H, h, 0), m.strided(W, w, 1)},
-           /*filterMap=*/{G, F, c, h, w},
-           /*outputMap=*/{N, G, F, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/0)
+          .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, G, c, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{G, F, c, h, w},
+               /*outputMap=*/{N, G, F, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNgchwGfchwQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr G = m.dim(1);
   AffineExpr F = m.dim(2);
@@ -1036,36 +1025,35 @@ bool isaConvolutionOpOfType<linalg::Conv2DNgchwGfchwQOp>(
   AffineExpr h = m.dim(6);
   AffineExpr w = m.dim(7);
 
-  return m.matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/0)
-      .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/1)
-      .matchMaps(
-          {/*inputMap=*/{N, G, c, m.strided(H, h, 0), m.strided(W, w, 1)},
-           /*filterMap=*/{G, F, c, h, w},
-           /*scalarMap=*/{},
-           /*scalarMap=*/{},
-           /*outputMap=*/{N, G, F, H, W}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/0)
+          .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, G, c, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{G, F, c, h, w},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, G, F, H, W}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNhwgcGfhwcOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1075,34 +1063,33 @@ bool isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcOp>(
   AffineExpr w = m.dim(6);
   AffineExpr c = m.dim(7);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/2, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/3, /*oDim=*/2, /*idx=*/1)
-      .matchMaps(
-          {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), G, c},
-           /*filterMap=*/{G, F, h, w, c},
-           /*outputMap=*/{N, H, W, G, F}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/2, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/3, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), G, c},
+               /*filterMap=*/{G, F, h, w, c},
+               /*outputMap=*/{N, H, W, G, F}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv2DNhwgcGfhwcQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1112,37 +1099,35 @@ bool isaConvolutionOpOfType<linalg::Conv2DNhwgcGfhwcQOp>(
   AffineExpr w = m.dim(6);
   AffineExpr c = m.dim(7);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/2, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/3, /*oDim=*/2, /*idx=*/1)
-      .matchMaps(
-          {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), G, c},
-           /*filterMap=*/{G, F, h, w, c},
-           /*scalarMap=*/{},
-           /*scalarMap=*/{},
-           /*outputMap=*/{N, H, W, G, F}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/2, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/3, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), G, c},
+               /*filterMap=*/{G, F, h, w, c},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, H, W, G, F}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv3DOp>(LinalgOp op,
-                                              SmallVector<int64_t> *dilations,
-                                              SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv3DOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (isa<linalg::Conv3DOp>(op)) {
     // Conv3DOp has no strides/dilations attributes, default to 1.
-    *dilations = SmallVector<int64_t>(3, 1);
-    *strides = SmallVector<int64_t>(3, 1);
-    return true;
+    result.dilations = SmallVector<int64_t>(3, 1);
+    result.strides = SmallVector<int64_t>(3, 1);
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr D = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1150,35 +1135,34 @@ bool isaConvolutionOpOfType<linalg::Conv3DOp>(LinalgOp op,
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/0, /*fDim=*/0, /*oDim=*/0, /*idx=*/0)
-      .matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/1)
-      .matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2)},
-                  /*filterMap=*/{d, h, w},
-                  /*outputMap=*/{D, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/0, /*fDim=*/0, /*oDim=*/0, /*idx=*/0)
+          .matchStride(/*iDim=*/1, /*fDim=*/1, /*oDim=*/1, /*idx=*/1)
+          .matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2)},
+                      /*filterMap=*/{d, h, w},
+                      /*outputMap=*/{D, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv3DNdhwcDhwcfOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1189,35 +1173,34 @@ bool isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfOp>(
   AffineExpr w = m.dim(7);
   AffineExpr c = m.dim(8);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), c},
-                  /*filterMap=*/{d, h, w, c, F},
-                  /*outputMap=*/{N, D, H, W, F}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), c},
+                      /*filterMap=*/{d, h, w, c, F},
+                      /*outputMap=*/{N, D, H, W, F}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv3DNdhwcDhwcfQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1228,37 +1211,36 @@ bool isaConvolutionOpOfType<linalg::Conv3DNdhwcDhwcfQOp>(
   AffineExpr w = m.dim(7);
   AffineExpr c = m.dim(8);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), c},
-                  /*filterMap=*/{d, h, w, c, F},
-                  /*scalarMap=*/{},
-                  /*scalarMap=*/{},
-                  /*outputMap=*/{N, D, H, W, F}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), c},
+                      /*filterMap=*/{d, h, w, c, F},
+                      /*scalarMap=*/{},
+                      /*scalarMap=*/{},
+                      /*outputMap=*/{N, D, H, W, F}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::Conv3DNcdhwFcdhwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::Conv3DNcdhwFcdhwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp = dyn_cast<linalg::Conv3DNcdhwFcdhwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr F = m.dim(1);
   AffineExpr D = m.dim(2);
@@ -1269,133 +1251,129 @@ bool isaConvolutionOpOfType<linalg::Conv3DNcdhwFcdhwOp>(
   AffineExpr h = m.dim(7);
   AffineExpr w = m.dim(8);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/1)
-      .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, c, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2)},
-                  /*filterMap=*/{F, c, d, h, w},
-                  /*outputMap=*/{N, F, D, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/2, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/3, /*oDim=*/3, /*idx=*/1)
+          .matchStride(/*iDim=*/4, /*fDim=*/4, /*oDim=*/4, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, c, m.strided(D, d, 0),
+                                    m.strided(H, h, 1), m.strided(W, w, 2)},
+                      /*filterMap=*/{F, c, d, h, w},
+                      /*outputMap=*/{N, F, D, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv1DNcwCwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv1DNcwCwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv1DNcwCwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(W, w, 0)},
-                  /*filterMap=*/{C, w},
-                  /*outputMap=*/{N, C, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, C, m.strided(W, w, 0)},
+                      /*filterMap=*/{C, w},
+                      /*outputMap=*/{N, C, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv1DNwcWcOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv1DNwcWcOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv1DNwcWcOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w, C},
-                  /*outputMap=*/{N, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w, C},
+                      /*outputMap=*/{N, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv1DNwcWcmOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv1DNwcWcmOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv1DNwcWcmOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr CM = m.dim(3);
   AffineExpr w = m.dim(4);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w, C, CM},
-                  /*outputMap=*/{N, W, C, CM}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w, C, CM},
+                      /*outputMap=*/{N, W, C, CM}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNchwChwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv2DNchwChwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv2DNchwChwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1403,34 +1381,34 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNchwChwOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(H, h, 0), m.strided(W, w, 1)},
-                  /*filterMap=*/{C, h, w},
-                  /*outputMap=*/{N, C, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, C, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{C, h, w},
+               /*outputMap=*/{N, C, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv2DNhwcHwcOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1438,34 +1416,34 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w, C},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w, C},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv2DNhwcHwcQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1473,36 +1451,36 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcQOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w, C},
-                  /*scalarMap=*/{},
-                  /*scalarMap=*/{},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w, C},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv2DNhwcHwcmOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1511,34 +1489,34 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmOp>(
   AffineExpr h = m.dim(5);
   AffineExpr w = m.dim(6);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w, C, CM},
-                  /*outputMap=*/{N, H, W, C, CM}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w, C, CM},
+               /*outputMap=*/{N, H, W, C, CM}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmQOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmQOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv2DNhwcHwcmQOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1547,36 +1525,36 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv2DNhwcHwcmQOp>(
   AffineExpr h = m.dim(5);
   AffineExpr w = m.dim(6);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w, C, CM},
-                  /*scalarMap=*/{},
-                  /*scalarMap=*/{},
-                  /*outputMap=*/{N, H, W, C, CM}})
-      .matchBody(/*containsZeroPointOffset=*/true);
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w, C, CM},
+               /*scalarMap=*/{},
+               /*scalarMap=*/{},
+               /*outputMap=*/{N, H, W, C, CM}})
+          .matchBody(/*containsZeroPointOffset=*/true))
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv3DNdhwcDhwcOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1586,36 +1564,35 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcOp>(
   AffineExpr w = m.dim(6);
   AffineExpr C = m.dim(7);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), C},
-                  /*filterMap=*/{d, h, w, C},
-                  /*outputMap=*/{N, D, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), C},
+                      /*filterMap=*/{d, h, w, C},
+                      /*outputMap=*/{N, D, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNcdhwCdhwOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv3DNcdhwCdhwOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv3DNcdhwCdhwOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1625,36 +1602,35 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNcdhwCdhwOp>(
   AffineExpr w = m.dim(6);
   AffineExpr C = m.dim(7);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/1)
-      .matchStride(/*iDim=*/4, /*fDim=*/3, /*oDim=*/4, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2)},
-                  /*filterMap=*/{C, d, h, w},
-                  /*outputMap=*/{N, C, D, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/1)
+          .matchStride(/*iDim=*/4, /*fDim=*/3, /*oDim=*/4, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, C, m.strided(D, d, 0),
+                                    m.strided(H, h, 1), m.strided(W, w, 2)},
+                      /*filterMap=*/{C, d, h, w},
+                      /*outputMap=*/{N, C, D, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcmOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcmOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto convOp =
           dyn_cast<linalg::DepthwiseConv3DNdhwcDhwcmOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(convOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(convOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(convOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1665,36 +1641,34 @@ bool isaConvolutionOpOfType<linalg::DepthwiseConv3DNdhwcDhwcmOp>(
   AffineExpr w = m.dim(7);
   AffineExpr C = m.dim(8);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), C},
-                  /*filterMap=*/{d, h, w, C, CM},
-                  /*outputMap=*/{N, D, H, W, C, CM}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), C},
+                      /*filterMap=*/{d, h, w, C, CM},
+                      /*outputMap=*/{N, D, H, W, C, CM}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNhwcMaxOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNhwcMaxOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNhwcMaxOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::MaxSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::MaxSigned);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1702,34 +1676,33 @@ bool isaConvolutionOpOfType<linalg::PoolingNhwcMaxOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNhwcMinOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNhwcMinOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNhwcMinOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::MinSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::MinSigned);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1737,34 +1710,33 @@ bool isaConvolutionOpOfType<linalg::PoolingNhwcMinOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNhwcSumOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNhwcSumOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNhwcSumOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::Sum);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::Sum);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1772,35 +1744,34 @@ bool isaConvolutionOpOfType<linalg::PoolingNhwcSumOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNhwcMaxUnsignedOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNhwcMaxUnsignedOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp =
           dyn_cast<linalg::PoolingNhwcMaxUnsignedOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::MaxUnsigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::MaxUnsigned);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1808,35 +1779,34 @@ bool isaConvolutionOpOfType<linalg::PoolingNhwcMaxUnsignedOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNhwcMinUnsignedOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNhwcMinUnsignedOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp =
           dyn_cast<linalg::PoolingNhwcMinUnsignedOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::MinUnsigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::MinUnsigned);
   AffineExpr N = m.dim(0);
   AffineExpr H = m.dim(1);
   AffineExpr W = m.dim(2);
@@ -1844,34 +1814,33 @@ bool isaConvolutionOpOfType<linalg::PoolingNhwcMinUnsignedOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, m.strided(H, h, 0), m.strided(W, w, 1), C},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNchwSumOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNchwSumOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNchwSumOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::Sum);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::Sum);
   AffineExpr N = m.dim(0);
   AffineExpr C = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1879,34 +1848,33 @@ bool isaConvolutionOpOfType<linalg::PoolingNchwSumOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/1, /*oDim=*/3, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(H, h, 0), m.strided(W, w, 1)},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, C, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/1, /*oDim=*/3, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, C, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, C, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNchwMaxOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNchwMaxOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNchwMaxOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/2, dilations, strides,
-                       PoolingType::MaxSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/2, &result.dilations,
+                       &result.strides, PoolingType::MaxSigned);
   AffineExpr N = m.dim(0);
   AffineExpr C = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -1914,260 +1882,245 @@ bool isaConvolutionOpOfType<linalg::PoolingNchwMaxOp>(
   AffineExpr h = m.dim(4);
   AffineExpr w = m.dim(5);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
-      .matchStride(/*iDim=*/3, /*fDim=*/1, /*oDim=*/3, /*idx=*/1)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(H, h, 0), m.strided(W, w, 1)},
-                  /*filterMap=*/{h, w},
-                  /*outputMap=*/{N, C, H, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
+          .matchStride(/*iDim=*/3, /*fDim=*/1, /*oDim=*/3, /*idx=*/1)
+          .matchMaps(
+              {/*inputMap=*/{N, C, m.strided(H, h, 0), m.strided(W, w, 1)},
+               /*filterMap=*/{h, w},
+               /*outputMap=*/{N, C, H, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNwcSumOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNwcSumOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNwcSumOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::Sum);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::Sum);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNcwSumOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNcwSumOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNcwSumOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::Sum);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::Sum);
   AffineExpr N = m.dim(0);
   AffineExpr C = m.dim(1);
   AffineExpr W = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(W, w, 0)},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, C, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, C, m.strided(W, w, 0)},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, C, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNwcMaxOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNwcMaxOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNwcMaxOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::MaxSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::MaxSigned);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNwcMaxUnsignedOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNwcMaxUnsignedOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp =
           dyn_cast<linalg::PoolingNwcMaxUnsignedOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::MaxUnsigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::MaxUnsigned);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNcwMaxOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNcwMaxOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNcwMaxOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::MaxSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::MaxSigned);
   AffineExpr N = m.dim(0);
   AffineExpr C = m.dim(1);
   AffineExpr W = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, C, m.strided(W, w, 0)},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, C, W}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/2, /*fDim=*/0, /*oDim=*/2, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, C, m.strided(W, w, 0)},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, C, W}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNwcMinOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNwcMinOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNwcMinOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::MinSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::MinSigned);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNwcMinUnsignedOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNwcMinUnsignedOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp =
           dyn_cast<linalg::PoolingNwcMinUnsignedOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/1, dilations, strides,
-                       PoolingType::MinUnsigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/1, &result.dilations,
+                       &result.strides, PoolingType::MinUnsigned);
   AffineExpr N = m.dim(0);
   AffineExpr W = m.dim(1);
   AffineExpr C = m.dim(2);
   AffineExpr w = m.dim(3);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
-                  /*filterMap=*/{w},
-                  /*outputMap=*/{N, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchMaps({/*inputMap=*/{N, m.strided(W, w, 0), C},
+                      /*filterMap=*/{w},
+                      /*outputMap=*/{N, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNdhwcSumOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNdhwcSumOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNdhwcSumOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides,
-                       PoolingType::Sum);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides, PoolingType::Sum);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -2177,36 +2130,34 @@ bool isaConvolutionOpOfType<linalg::PoolingNdhwcSumOp>(
   AffineExpr h = m.dim(6);
   AffineExpr w = m.dim(7);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), C},
-                  /*filterMap=*/{d, h, w},
-                  /*outputMap=*/{N, D, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), C},
+                      /*filterMap=*/{d, h, w},
+                      /*outputMap=*/{N, D, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNdhwcMaxOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNdhwcMaxOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNdhwcMaxOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides,
-                       PoolingType::MaxSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides, PoolingType::MaxSigned);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -2216,36 +2167,34 @@ bool isaConvolutionOpOfType<linalg::PoolingNdhwcMaxOp>(
   AffineExpr h = m.dim(6);
   AffineExpr w = m.dim(7);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), C},
-                  /*filterMap=*/{d, h, w},
-                  /*outputMap=*/{N, D, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), C},
+                      /*filterMap=*/{d, h, w},
+                      /*outputMap=*/{N, D, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 template <>
-bool isaConvolutionOpOfType<linalg::PoolingNdhwcMinOp>(
-    LinalgOp op, SmallVector<int64_t> *dilations,
-    SmallVector<int64_t> *strides) {
-  SmallVector<int64_t> localDilations, localStrides;
-  if (!dilations)
-    dilations = &localDilations;
-  if (!strides)
-    strides = &localStrides;
+std::optional<DilationsAndStrides>
+isaConvolutionOpOfType<linalg::PoolingNdhwcMinOp>(LinalgOp op) {
+  DilationsAndStrides result;
   if (auto poolOp = dyn_cast<linalg::PoolingNdhwcMinOp>(op.getOperation())) {
-    *dilations = llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
-    *strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
-    return true;
+    result.dilations =
+        llvm::to_vector(poolOp.getDilations().getValues<int64_t>());
+    result.strides = llvm::to_vector(poolOp.getStrides().getValues<int64_t>());
+    return result;
   }
 
   if (!isaConvolutionOpInterface(op))
-    return false;
+    return std::nullopt;
 
-  ConvMatcherBuilder m(op, /*spatialRank=*/3, dilations, strides,
-                       PoolingType::MinSigned);
+  ConvMatcherBuilder m(op, /*spatialRank=*/3, &result.dilations,
+                       &result.strides, PoolingType::MinSigned);
   AffineExpr N = m.dim(0);
   AffineExpr D = m.dim(1);
   AffineExpr H = m.dim(2);
@@ -2255,14 +2204,16 @@ bool isaConvolutionOpOfType<linalg::PoolingNdhwcMinOp>(
   AffineExpr h = m.dim(6);
   AffineExpr w = m.dim(7);
 
-  return m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
-      .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
-      .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
-      .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
-                                m.strided(W, w, 2), C},
-                  /*filterMap=*/{d, h, w},
-                  /*outputMap=*/{N, D, H, W, C}})
-      .matchBody();
+  if (m.matchStride(/*iDim=*/1, /*fDim=*/0, /*oDim=*/1, /*idx=*/0)
+          .matchStride(/*iDim=*/2, /*fDim=*/1, /*oDim=*/2, /*idx=*/1)
+          .matchStride(/*iDim=*/3, /*fDim=*/2, /*oDim=*/3, /*idx=*/2)
+          .matchMaps({/*inputMap=*/{N, m.strided(D, d, 0), m.strided(H, h, 1),
+                                    m.strided(W, w, 2), C},
+                      /*filterMap=*/{d, h, w},
+                      /*outputMap=*/{N, D, H, W, C}})
+          .matchBody())
+    return result;
+  return std::nullopt;
 }
 
 Value makeComposedPadHighOp(OpBuilder &b, Location loc, RankedTensorType type,
