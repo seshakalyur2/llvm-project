@@ -66440,34 +66440,33 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    v_writelane_b32 v20, s98, 34
 ; SI-NEXT:    v_cmp_ne_u32_e32 vcc, 0, v19
 ; SI-NEXT:    v_writelane_b32 v20, s99, 35
-; SI-NEXT:    s_mov_b32 s93, s18
-; SI-NEXT:    s_mov_b32 s31, s17
-; SI-NEXT:    v_readfirstlane_b32 s59, v18
-; SI-NEXT:    v_readfirstlane_b32 s18, v17
-; SI-NEXT:    v_readfirstlane_b32 s63, v16
-; SI-NEXT:    v_readfirstlane_b32 s17, v15
-; SI-NEXT:    v_readfirstlane_b32 s72, v14
+; SI-NEXT:    s_mov_b32 s95, s18
+; SI-NEXT:    v_readfirstlane_b32 s47, v18
+; SI-NEXT:    v_readfirstlane_b32 s59, v17
+; SI-NEXT:    v_readfirstlane_b32 s61, v16
+; SI-NEXT:    v_readfirstlane_b32 s18, v15
+; SI-NEXT:    v_readfirstlane_b32 s62, v14
 ; SI-NEXT:    v_readfirstlane_b32 s76, v13
-; SI-NEXT:    v_readfirstlane_b32 s57, v12
-; SI-NEXT:    v_readfirstlane_b32 s61, v11
-; SI-NEXT:    v_readfirstlane_b32 s44, v10
-; SI-NEXT:    v_readfirstlane_b32 s58, v9
-; SI-NEXT:    v_readfirstlane_b32 s62, v8
-; SI-NEXT:    v_readfirstlane_b32 s45, v7
-; SI-NEXT:    v_readfirstlane_b32 s96, v6
-; SI-NEXT:    v_readfirstlane_b32 s97, v5
-; SI-NEXT:    v_readfirstlane_b32 s99, v4
-; SI-NEXT:    v_readfirstlane_b32 s46, v3
-; SI-NEXT:    v_readfirstlane_b32 s83, v2
+; SI-NEXT:    v_readfirstlane_b32 s78, v12
+; SI-NEXT:    v_readfirstlane_b32 s57, v11
+; SI-NEXT:    v_readfirstlane_b32 s99, v10
+; SI-NEXT:    v_readfirstlane_b32 s56, v9
+; SI-NEXT:    v_readfirstlane_b32 s60, v8
+; SI-NEXT:    v_readfirstlane_b32 s74, v7
+; SI-NEXT:    v_readfirstlane_b32 s87, v6
+; SI-NEXT:    v_readfirstlane_b32 s96, v5
+; SI-NEXT:    v_readfirstlane_b32 s98, v4
+; SI-NEXT:    v_readfirstlane_b32 s44, v3
+; SI-NEXT:    v_readfirstlane_b32 s82, v2
 ; SI-NEXT:    s_and_b64 s[4:5], vcc, exec
-; SI-NEXT:    v_readfirstlane_b32 s85, v1
+; SI-NEXT:    v_readfirstlane_b32 s84, v1
 ; SI-NEXT:    ; implicit-def: $vgpr21 : SGPR spill to VGPR lane
 ; SI-NEXT:    s_cbranch_scc0 .LBB97_4
 ; SI-NEXT:  ; %bb.1: ; %cmp.false
 ; SI-NEXT:    s_and_b32 s4, s16, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s31, 16
+; SI-NEXT:    s_lshl_b32 s5, s17, 16
 ; SI-NEXT:    s_or_b32 s40, s4, s5
-; SI-NEXT:    s_and_b32 s4, s93, 0xffff
+; SI-NEXT:    s_and_b32 s4, s95, 0xffff
 ; SI-NEXT:    s_lshl_b32 s5, s19, 16
 ; SI-NEXT:    s_or_b32 s41, s4, s5
 ; SI-NEXT:    s_lshr_b64 s[4:5], s[40:41], 24
@@ -66513,159 +66512,158 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_and_b32 s4, s28, 0xffff
 ; SI-NEXT:    s_lshl_b32 s5, s29, 16
 ; SI-NEXT:    s_or_b32 s42, s4, s5
-; SI-NEXT:    s_and_b32 s4, s85, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s83, 16
+; SI-NEXT:    s_and_b32 s4, s84, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s82, 16
 ; SI-NEXT:    s_or_b32 s43, s4, s5
-; SI-NEXT:    s_and_b32 s4, s46, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s99, 16
+; SI-NEXT:    s_lshr_b64 s[4:5], s[42:43], 24
+; SI-NEXT:    v_writelane_b32 v21, s4, 18
+; SI-NEXT:    v_writelane_b32 v21, s5, 19
+; SI-NEXT:    s_and_b32 s4, s44, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s98, 16
 ; SI-NEXT:    s_or_b32 s12, s4, s5
-; SI-NEXT:    s_and_b32 s4, s97, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s96, 16
+; SI-NEXT:    s_and_b32 s4, s96, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s87, 16
 ; SI-NEXT:    s_or_b32 s13, s4, s5
-; SI-NEXT:    s_and_b32 s4, s45, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s62, 16
+; SI-NEXT:    s_and_b32 s4, s74, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s60, 16
 ; SI-NEXT:    s_or_b32 s8, s4, s5
-; SI-NEXT:    s_and_b32 s4, s58, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s44, 16
+; SI-NEXT:    s_and_b32 s4, s56, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s99, 16
 ; SI-NEXT:    s_or_b32 s9, s4, s5
-; SI-NEXT:    s_and_b32 s4, s61, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s57, 16
+; SI-NEXT:    s_and_b32 s4, s57, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s78, 16
 ; SI-NEXT:    s_or_b32 s6, s4, s5
 ; SI-NEXT:    s_and_b32 s4, s76, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s72, 16
+; SI-NEXT:    s_lshl_b32 s5, s62, 16
 ; SI-NEXT:    s_or_b32 s7, s4, s5
-; SI-NEXT:    s_and_b32 s4, s17, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s63, 16
-; SI-NEXT:    s_and_b32 s78, s72, 0xffff
-; SI-NEXT:    s_lshr_b64 s[34:35], s[8:9], 24
+; SI-NEXT:    s_and_b32 s4, s18, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s61, 16
 ; SI-NEXT:    s_or_b32 s4, s4, s5
-; SI-NEXT:    s_and_b32 s5, s18, 0xffff
-; SI-NEXT:    s_lshl_b32 s47, s59, 16
-; SI-NEXT:    s_mov_b32 s35, s78
-; SI-NEXT:    s_mov_b32 s78, s93
-; SI-NEXT:    s_lshr_b64 s[92:93], s[6:7], 24
-; SI-NEXT:    s_or_b32 s5, s5, s47
-; SI-NEXT:    s_lshr_b32 s79, s7, 8
-; SI-NEXT:    s_mov_b32 s93, s78
-; SI-NEXT:    s_lshr_b64 s[94:95], s[6:7], 16
-; SI-NEXT:    s_mov_b32 s78, s31
-; SI-NEXT:    s_lshr_b64 s[30:31], s[6:7], 8
-; SI-NEXT:    s_lshr_b32 s88, s5, 8
-; SI-NEXT:    s_bfe_u32 s89, s72, 0x80008
-; SI-NEXT:    s_lshr_b64 s[36:37], s[8:9], 16
-; SI-NEXT:    s_mov_b32 s95, s79
-; SI-NEXT:    s_mov_b32 s31, s78
-; SI-NEXT:    s_lshr_b64 s[78:79], s[4:5], 24
-; SI-NEXT:    s_and_b32 s90, s59, 0xffff
-; SI-NEXT:    s_mov_b32 s37, s89
-; SI-NEXT:    s_mov_b32 s79, s88
-; SI-NEXT:    s_lshr_b64 s[88:89], s[4:5], 16
-; SI-NEXT:    s_bfe_u32 vcc_lo, s59, 0x80008
+; SI-NEXT:    s_and_b32 s5, s59, 0xffff
+; SI-NEXT:    s_lshl_b32 s45, s47, 16
+; SI-NEXT:    s_or_b32 s5, s5, s45
+; SI-NEXT:    s_lshr_b32 s89, s7, 8
+; SI-NEXT:    s_mov_b32 s88, s95
+; SI-NEXT:    s_lshr_b64 s[94:95], s[6:7], 24
+; SI-NEXT:    s_lshr_b64 s[30:31], s[6:7], 16
+; SI-NEXT:    s_lshr_b32 s90, s5, 8
+; SI-NEXT:    s_and_b32 s91, s62, 0xffff
+; SI-NEXT:    s_mov_b32 s95, s88
+; SI-NEXT:    s_mov_b32 s31, s89
+; SI-NEXT:    s_lshr_b64 s[34:35], s[6:7], 8
+; SI-NEXT:    s_lshr_b64 s[88:89], s[4:5], 24
+; SI-NEXT:    s_and_b32 s92, s47, 0xffff
+; SI-NEXT:    s_mov_b32 s35, s91
 ; SI-NEXT:    s_mov_b32 s89, s90
-; SI-NEXT:    s_lshr_b64 s[90:91], s[4:5], 8
-; SI-NEXT:    s_lshr_b32 s60, s41, 8
-; SI-NEXT:    s_lshr_b32 s87, s15, 8
-; SI-NEXT:    s_lshr_b32 s82, s11, 8
-; SI-NEXT:    s_lshr_b32 s71, s43, 8
-; SI-NEXT:    s_lshr_b32 s68, s13, 8
+; SI-NEXT:    s_lshr_b64 s[90:91], s[4:5], 16
+; SI-NEXT:    s_bfe_u32 vcc_lo, s47, 0x80008
+; SI-NEXT:    s_mov_b32 s91, s92
+; SI-NEXT:    s_lshr_b64 s[92:93], s[4:5], 8
+; SI-NEXT:    s_lshr_b32 s58, s41, 8
+; SI-NEXT:    s_lshr_b32 s86, s15, 8
+; SI-NEXT:    s_lshr_b32 s81, s11, 8
+; SI-NEXT:    s_lshr_b32 s70, s43, 8
+; SI-NEXT:    s_lshr_b32 s79, s13, 8
 ; SI-NEXT:    s_lshr_b32 s73, s9, 8
-; SI-NEXT:    s_and_b32 s74, s19, 0xffff
-; SI-NEXT:    s_and_b32 s98, s23, 0xffff
-; SI-NEXT:    s_and_b32 s84, s27, 0xffff
-; SI-NEXT:    s_and_b32 s80, s83, 0xffff
-; SI-NEXT:    s_and_b32 s69, s96, 0xffff
-; SI-NEXT:    s_and_b32 s75, s44, 0xffff
-; SI-NEXT:    s_bfe_u32 s47, s19, 0x80008
-; SI-NEXT:    s_bfe_u32 s56, s23, 0x80008
-; SI-NEXT:    s_bfe_u32 s86, s27, 0x80008
-; SI-NEXT:    s_bfe_u32 s81, s83, 0x80008
-; SI-NEXT:    s_bfe_u32 s70, s96, 0x80008
-; SI-NEXT:    s_bfe_u32 s77, s44, 0x80008
-; SI-NEXT:    s_lshr_b64 s[54:55], s[42:43], 24
+; SI-NEXT:    s_and_b32 s72, s19, 0xffff
+; SI-NEXT:    s_and_b32 s97, s23, 0xffff
+; SI-NEXT:    s_and_b32 s83, s27, 0xffff
+; SI-NEXT:    s_and_b32 s71, s82, 0xffff
+; SI-NEXT:    s_and_b32 s68, s87, 0xffff
+; SI-NEXT:    s_and_b32 s75, s99, 0xffff
+; SI-NEXT:    s_bfe_u32 s45, s19, 0x80008
+; SI-NEXT:    s_bfe_u32 s46, s23, 0x80008
+; SI-NEXT:    s_bfe_u32 s85, s27, 0x80008
+; SI-NEXT:    s_bfe_u32 s80, s82, 0x80008
+; SI-NEXT:    s_bfe_u32 s69, s87, 0x80008
+; SI-NEXT:    s_bfe_u32 s77, s99, 0x80008
+; SI-NEXT:    s_bfe_u32 s63, s62, 0x80008
 ; SI-NEXT:    s_lshr_b64 s[64:65], s[42:43], 16
 ; SI-NEXT:    s_lshr_b64 s[66:67], s[42:43], 8
-; SI-NEXT:    s_lshr_b64 s[48:49], s[12:13], 24
-; SI-NEXT:    s_lshr_b64 s[50:51], s[12:13], 16
-; SI-NEXT:    s_lshr_b64 s[52:53], s[12:13], 8
-; SI-NEXT:    s_lshr_b64 s[38:39], s[8:9], 8
-; SI-NEXT:    s_mov_b32 s91, vcc_lo
+; SI-NEXT:    s_lshr_b64 s[50:51], s[12:13], 24
+; SI-NEXT:    s_lshr_b64 s[52:53], s[12:13], 16
+; SI-NEXT:    s_lshr_b64 s[54:55], s[12:13], 8
+; SI-NEXT:    s_lshr_b64 s[36:37], s[8:9], 24
+; SI-NEXT:    s_lshr_b64 s[38:39], s[8:9], 16
+; SI-NEXT:    s_lshr_b64 s[48:49], s[8:9], 8
+; SI-NEXT:    s_mov_b32 s93, vcc_lo
 ; SI-NEXT:    s_cbranch_execnz .LBB97_3
 ; SI-NEXT:  .LBB97_2: ; %cmp.true
-; SI-NEXT:    s_add_i32 s17, s17, 3
-; SI-NEXT:    s_and_b32 s4, s17, 0xffff
-; SI-NEXT:    s_lshl_b32 s5, s63, 16
 ; SI-NEXT:    s_add_i32 s18, s18, 3
+; SI-NEXT:    s_and_b32 s4, s18, 0xffff
+; SI-NEXT:    s_lshl_b32 s5, s61, 16
+; SI-NEXT:    s_add_i32 s59, s59, 3
 ; SI-NEXT:    s_or_b32 s4, s5, s4
-; SI-NEXT:    s_and_b32 s5, s18, 0xffff
-; SI-NEXT:    s_lshl_b32 s6, s59, 16
-; SI-NEXT:    s_add_i32 s61, s61, 3
+; SI-NEXT:    s_and_b32 s5, s59, 0xffff
+; SI-NEXT:    s_lshl_b32 s6, s47, 16
+; SI-NEXT:    s_add_i32 s57, s57, 3
 ; SI-NEXT:    s_or_b32 s5, s6, s5
-; SI-NEXT:    s_and_b32 s6, s61, 0xffff
-; SI-NEXT:    s_lshl_b32 s7, s57, 16
+; SI-NEXT:    s_and_b32 s6, s57, 0xffff
+; SI-NEXT:    s_lshl_b32 s7, s78, 16
 ; SI-NEXT:    s_add_i32 s76, s76, 3
 ; SI-NEXT:    s_or_b32 s6, s7, s6
 ; SI-NEXT:    s_and_b32 s7, s76, 0xffff
-; SI-NEXT:    s_lshl_b32 s8, s72, 16
-; SI-NEXT:    s_add_i32 s45, s45, 3
+; SI-NEXT:    s_lshl_b32 s8, s62, 16
+; SI-NEXT:    s_add_i32 s74, s74, 3
 ; SI-NEXT:    s_or_b32 s7, s8, s7
-; SI-NEXT:    s_and_b32 s8, s45, 0xffff
-; SI-NEXT:    s_lshl_b32 s9, s62, 16
-; SI-NEXT:    s_add_i32 s58, s58, 3
+; SI-NEXT:    s_and_b32 s8, s74, 0xffff
+; SI-NEXT:    s_lshl_b32 s9, s60, 16
+; SI-NEXT:    s_add_i32 s56, s56, 3
 ; SI-NEXT:    s_or_b32 s8, s9, s8
-; SI-NEXT:    s_and_b32 s9, s58, 0xffff
-; SI-NEXT:    s_lshl_b32 s10, s44, 16
-; SI-NEXT:    s_add_i32 s46, s46, 3
+; SI-NEXT:    s_and_b32 s9, s56, 0xffff
+; SI-NEXT:    s_lshl_b32 s10, s99, 16
+; SI-NEXT:    s_add_i32 s44, s44, 3
 ; SI-NEXT:    s_or_b32 s9, s10, s9
-; SI-NEXT:    s_and_b32 s10, s46, 0xffff
-; SI-NEXT:    s_lshl_b32 s11, s99, 16
+; SI-NEXT:    s_and_b32 s10, s44, 0xffff
+; SI-NEXT:    s_lshl_b32 s11, s98, 16
 ; SI-NEXT:    s_or_b32 s10, s11, s10
-; SI-NEXT:    s_add_i32 s97, s97, 3
+; SI-NEXT:    s_add_i32 s96, s96, 3
+; SI-NEXT:    s_add_i32 s16, s16, 3
 ; SI-NEXT:    s_add_i32 s12, s10, 0x30000
-; SI-NEXT:    s_and_b32 s10, s97, 0xffff
-; SI-NEXT:    s_lshl_b32 s11, s96, 16
+; SI-NEXT:    s_and_b32 s10, s96, 0xffff
+; SI-NEXT:    s_lshl_b32 s11, s87, 16
+; SI-NEXT:    s_and_b32 s16, s16, 0xffff
+; SI-NEXT:    s_lshl_b32 s17, s17, 16
 ; SI-NEXT:    s_or_b32 s10, s11, s10
 ; SI-NEXT:    s_add_i32 s28, s28, 3
+; SI-NEXT:    s_or_b32 s16, s17, s16
 ; SI-NEXT:    s_add_i32 s13, s10, 0x30000
 ; SI-NEXT:    s_and_b32 s10, s28, 0xffff
 ; SI-NEXT:    s_lshl_b32 s11, s29, 16
+; SI-NEXT:    s_add_i32 s40, s16, 0x30000
+; SI-NEXT:    s_add_i32 s16, s95, 3
 ; SI-NEXT:    s_or_b32 s10, s11, s10
-; SI-NEXT:    s_add_i32 s85, s85, 3
+; SI-NEXT:    s_add_i32 s84, s84, 3
+; SI-NEXT:    s_and_b32 s16, s16, 0xffff
+; SI-NEXT:    s_lshl_b32 s17, s19, 16
 ; SI-NEXT:    s_add_i32 s42, s10, 0x30000
-; SI-NEXT:    s_and_b32 s10, s85, 0xffff
-; SI-NEXT:    s_lshl_b32 s11, s83, 16
+; SI-NEXT:    s_and_b32 s10, s84, 0xffff
+; SI-NEXT:    s_lshl_b32 s11, s82, 16
+; SI-NEXT:    s_or_b32 s16, s17, s16
 ; SI-NEXT:    s_or_b32 s10, s11, s10
 ; SI-NEXT:    s_add_i32 s24, s24, 3
+; SI-NEXT:    s_add_i32 s41, s16, 0x30000
 ; SI-NEXT:    s_add_i32 s43, s10, 0x30000
 ; SI-NEXT:    s_and_b32 s10, s24, 0xffff
 ; SI-NEXT:    s_lshl_b32 s11, s25, 16
 ; SI-NEXT:    s_add_i32 s26, s26, 3
+; SI-NEXT:    s_lshr_b64 s[16:17], s[40:41], 24
 ; SI-NEXT:    s_or_b32 s10, s11, s10
 ; SI-NEXT:    s_and_b32 s11, s26, 0xffff
 ; SI-NEXT:    s_lshl_b32 s14, s27, 16
 ; SI-NEXT:    s_add_i32 s20, s20, 3
+; SI-NEXT:    v_writelane_b32 v21, s16, 4
 ; SI-NEXT:    s_or_b32 s11, s14, s11
 ; SI-NEXT:    s_and_b32 s14, s20, 0xffff
 ; SI-NEXT:    s_lshl_b32 s15, s21, 16
 ; SI-NEXT:    s_add_i32 s22, s22, 3
-; SI-NEXT:    s_or_b32 s14, s15, s14
-; SI-NEXT:    s_and_b32 s15, s22, 0xffff
-; SI-NEXT:    s_lshl_b32 s17, s23, 16
-; SI-NEXT:    s_add_i32 s16, s16, 3
-; SI-NEXT:    s_or_b32 s15, s17, s15
-; SI-NEXT:    s_and_b32 s16, s16, 0xffff
-; SI-NEXT:    s_lshl_b32 s17, s31, 16
-; SI-NEXT:    s_or_b32 s16, s17, s16
-; SI-NEXT:    s_add_i32 s40, s16, 0x30000
-; SI-NEXT:    s_add_i32 s16, s93, 3
-; SI-NEXT:    s_and_b32 s16, s16, 0xffff
-; SI-NEXT:    s_lshl_b32 s17, s19, 16
-; SI-NEXT:    s_or_b32 s16, s17, s16
-; SI-NEXT:    s_add_i32 s41, s16, 0x30000
-; SI-NEXT:    s_lshr_b64 s[16:17], s[40:41], 24
-; SI-NEXT:    v_writelane_b32 v21, s16, 4
 ; SI-NEXT:    v_writelane_b32 v21, s17, 5
 ; SI-NEXT:    s_lshr_b64 s[16:17], s[40:41], 16
+; SI-NEXT:    s_or_b32 s14, s15, s14
+; SI-NEXT:    s_and_b32 s15, s22, 0xffff
+; SI-NEXT:    s_lshl_b32 s18, s23, 16
 ; SI-NEXT:    v_writelane_b32 v21, s16, 2
+; SI-NEXT:    s_or_b32 s15, s18, s15
 ; SI-NEXT:    v_writelane_b32 v21, s17, 3
 ; SI-NEXT:    s_lshr_b64 s[16:17], s[40:41], 8
 ; SI-NEXT:    s_add_i32 s14, s14, 0x30000
@@ -66687,56 +66685,58 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    v_writelane_b32 v21, s16, 16
 ; SI-NEXT:    v_writelane_b32 v21, s17, 17
 ; SI-NEXT:    s_lshr_b64 s[16:17], s[10:11], 16
+; SI-NEXT:    v_writelane_b32 v21, s16, 14
+; SI-NEXT:    v_writelane_b32 v21, s17, 15
+; SI-NEXT:    s_lshr_b64 s[16:17], s[10:11], 8
 ; SI-NEXT:    s_add_i32 s4, s4, 0x30000
 ; SI-NEXT:    s_add_i32 s5, s5, 0x30000
 ; SI-NEXT:    s_add_i32 s6, s6, 0x30000
 ; SI-NEXT:    s_add_i32 s7, s7, 0x30000
+; SI-NEXT:    v_writelane_b32 v21, s16, 12
 ; SI-NEXT:    s_add_i32 s8, s8, 0x30000
 ; SI-NEXT:    s_add_i32 s9, s9, 0x30000
-; SI-NEXT:    v_writelane_b32 v21, s16, 14
-; SI-NEXT:    v_writelane_b32 v21, s17, 15
-; SI-NEXT:    s_lshr_b64 s[16:17], s[10:11], 8
-; SI-NEXT:    s_lshr_b64 s[34:35], s[8:9], 24
-; SI-NEXT:    s_lshr_b64 s[36:37], s[8:9], 16
-; SI-NEXT:    s_lshr_b64 s[94:95], s[6:7], 16
-; SI-NEXT:    s_lshr_b64 s[78:79], s[4:5], 24
-; SI-NEXT:    s_lshr_b64 s[88:89], s[4:5], 16
-; SI-NEXT:    s_lshr_b64 s[90:91], s[4:5], 8
-; SI-NEXT:    v_writelane_b32 v21, s16, 12
-; SI-NEXT:    s_lshr_b64 s[54:55], s[42:43], 24
+; SI-NEXT:    v_writelane_b32 v21, s17, 13
+; SI-NEXT:    s_lshr_b64 s[16:17], s[42:43], 24
+; SI-NEXT:    s_lshr_b64 s[30:31], s[6:7], 16
+; SI-NEXT:    s_lshr_b64 s[34:35], s[6:7], 8
+; SI-NEXT:    s_lshr_b64 s[88:89], s[4:5], 24
+; SI-NEXT:    s_lshr_b64 s[90:91], s[4:5], 16
+; SI-NEXT:    s_lshr_b64 s[92:93], s[4:5], 8
+; SI-NEXT:    v_writelane_b32 v21, s16, 18
 ; SI-NEXT:    s_lshr_b64 s[64:65], s[42:43], 16
 ; SI-NEXT:    s_lshr_b64 s[66:67], s[42:43], 8
-; SI-NEXT:    s_lshr_b64 s[48:49], s[12:13], 24
-; SI-NEXT:    s_lshr_b64 s[50:51], s[12:13], 16
-; SI-NEXT:    s_lshr_b64 s[52:53], s[12:13], 8
-; SI-NEXT:    s_lshr_b64 s[38:39], s[8:9], 8
-; SI-NEXT:    s_lshr_b64 s[92:93], s[6:7], 24
-; SI-NEXT:    s_lshr_b64 s[30:31], s[6:7], 8
-; SI-NEXT:    s_lshr_b32 s47, s41, 24
-; SI-NEXT:    s_lshr_b32 s74, s41, 16
-; SI-NEXT:    s_lshr_b32 s60, s41, 8
-; SI-NEXT:    s_lshr_b32 s56, s15, 24
-; SI-NEXT:    s_lshr_b32 s98, s15, 16
-; SI-NEXT:    s_lshr_b32 s87, s15, 8
-; SI-NEXT:    s_lshr_b32 s86, s11, 24
-; SI-NEXT:    s_lshr_b32 s84, s11, 16
-; SI-NEXT:    s_lshr_b32 s82, s11, 8
-; SI-NEXT:    s_lshr_b32 s81, s43, 24
-; SI-NEXT:    s_lshr_b32 s80, s43, 16
-; SI-NEXT:    s_lshr_b32 s71, s43, 8
-; SI-NEXT:    s_lshr_b32 s70, s13, 24
-; SI-NEXT:    s_lshr_b32 s69, s13, 16
-; SI-NEXT:    s_lshr_b32 s68, s13, 8
+; SI-NEXT:    s_lshr_b64 s[50:51], s[12:13], 24
+; SI-NEXT:    s_lshr_b64 s[52:53], s[12:13], 16
+; SI-NEXT:    s_lshr_b64 s[54:55], s[12:13], 8
+; SI-NEXT:    s_lshr_b64 s[36:37], s[8:9], 24
+; SI-NEXT:    s_lshr_b64 s[38:39], s[8:9], 16
+; SI-NEXT:    s_lshr_b64 s[48:49], s[8:9], 8
+; SI-NEXT:    s_lshr_b64 s[94:95], s[6:7], 24
+; SI-NEXT:    s_lshr_b32 s45, s41, 24
+; SI-NEXT:    s_lshr_b32 s72, s41, 16
+; SI-NEXT:    s_lshr_b32 s58, s41, 8
+; SI-NEXT:    s_lshr_b32 s46, s15, 24
+; SI-NEXT:    s_lshr_b32 s97, s15, 16
+; SI-NEXT:    s_lshr_b32 s86, s15, 8
+; SI-NEXT:    s_lshr_b32 s85, s11, 24
+; SI-NEXT:    s_lshr_b32 s83, s11, 16
+; SI-NEXT:    s_lshr_b32 s81, s11, 8
+; SI-NEXT:    s_lshr_b32 s80, s43, 24
+; SI-NEXT:    s_lshr_b32 s71, s43, 16
+; SI-NEXT:    s_lshr_b32 s70, s43, 8
+; SI-NEXT:    s_lshr_b32 s69, s13, 24
+; SI-NEXT:    s_lshr_b32 s68, s13, 16
+; SI-NEXT:    s_lshr_b32 s79, s13, 8
 ; SI-NEXT:    s_lshr_b32 s77, s9, 24
 ; SI-NEXT:    s_lshr_b32 s75, s9, 16
 ; SI-NEXT:    s_lshr_b32 s73, s9, 8
-; SI-NEXT:    s_lshr_b32 s37, s7, 24
+; SI-NEXT:    s_lshr_b32 s63, s7, 24
 ; SI-NEXT:    s_lshr_b32 s35, s7, 16
-; SI-NEXT:    s_lshr_b32 s95, s7, 8
-; SI-NEXT:    s_lshr_b32 s91, s5, 24
-; SI-NEXT:    s_lshr_b32 s89, s5, 16
-; SI-NEXT:    s_lshr_b32 s79, s5, 8
-; SI-NEXT:    v_writelane_b32 v21, s17, 13
+; SI-NEXT:    s_lshr_b32 s31, s7, 8
+; SI-NEXT:    s_lshr_b32 s93, s5, 24
+; SI-NEXT:    s_lshr_b32 s91, s5, 16
+; SI-NEXT:    s_lshr_b32 s89, s5, 8
+; SI-NEXT:    v_writelane_b32 v21, s17, 19
 ; SI-NEXT:  .LBB97_3: ; %end
 ; SI-NEXT:    v_readlane_b32 s18, v21, 0
 ; SI-NEXT:    v_readlane_b32 s19, v21, 1
@@ -66754,11 +66754,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_or_b32 s16, s16, s17
 ; SI-NEXT:    v_mov_b32_e32 v1, s16
 ; SI-NEXT:    s_and_b32 s16, s41, 0xff
-; SI-NEXT:    s_lshl_b32 s17, s60, 8
+; SI-NEXT:    s_lshl_b32 s17, s58, 8
 ; SI-NEXT:    s_or_b32 s16, s16, s17
-; SI-NEXT:    s_and_b32 s17, s74, 0xff
+; SI-NEXT:    s_and_b32 s17, s72, 0xff
 ; SI-NEXT:    s_lshl_b32 s17, s17, 16
-; SI-NEXT:    s_lshl_b32 s18, s47, 24
+; SI-NEXT:    s_lshl_b32 s18, s45, 24
 ; SI-NEXT:    s_and_b32 s16, s16, 0xffff
 ; SI-NEXT:    s_or_b32 s17, s18, s17
 ; SI-NEXT:    s_or_b32 s16, s16, s17
@@ -66785,11 +66785,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s14
 ; SI-NEXT:    s_and_b32 s14, s15, 0xff
-; SI-NEXT:    s_lshl_b32 s15, s87, 8
+; SI-NEXT:    s_lshl_b32 s15, s86, 8
 ; SI-NEXT:    s_or_b32 s14, s14, s15
-; SI-NEXT:    s_and_b32 s15, s98, 0xff
+; SI-NEXT:    s_and_b32 s15, s97, 0xff
 ; SI-NEXT:    s_lshl_b32 s15, s15, 16
-; SI-NEXT:    s_lshl_b32 s16, s56, 24
+; SI-NEXT:    s_lshl_b32 s16, s46, 24
 ; SI-NEXT:    s_and_b32 s14, s14, 0xffff
 ; SI-NEXT:    s_or_b32 s15, s16, s15
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 8, v0
@@ -66816,11 +66816,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s10
 ; SI-NEXT:    s_and_b32 s10, s11, 0xff
-; SI-NEXT:    s_lshl_b32 s11, s82, 8
+; SI-NEXT:    s_lshl_b32 s11, s81, 8
 ; SI-NEXT:    s_or_b32 s10, s10, s11
-; SI-NEXT:    s_and_b32 s11, s84, 0xff
+; SI-NEXT:    s_and_b32 s11, s83, 0xff
 ; SI-NEXT:    s_lshl_b32 s11, s11, 16
-; SI-NEXT:    s_lshl_b32 s14, s86, 24
+; SI-NEXT:    s_lshl_b32 s14, s85, 24
 ; SI-NEXT:    s_and_b32 s10, s10, 0xffff
 ; SI-NEXT:    s_or_b32 s11, s14, s11
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 16, v0
@@ -66832,8 +66832,9 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_lshl_b32 s11, s66, 8
 ; SI-NEXT:    s_or_b32 s10, s10, s11
 ; SI-NEXT:    s_and_b32 s11, s64, 0xff
+; SI-NEXT:    v_readlane_b32 s14, v21, 18
 ; SI-NEXT:    s_lshl_b32 s11, s11, 16
-; SI-NEXT:    s_lshl_b32 s14, s54, 24
+; SI-NEXT:    s_lshl_b32 s14, s14, 24
 ; SI-NEXT:    s_and_b32 s10, s10, 0xffff
 ; SI-NEXT:    s_or_b32 s11, s14, s11
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 20, v0
@@ -66842,11 +66843,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s10
 ; SI-NEXT:    s_and_b32 s10, s43, 0xff
-; SI-NEXT:    s_lshl_b32 s11, s71, 8
+; SI-NEXT:    s_lshl_b32 s11, s70, 8
 ; SI-NEXT:    s_or_b32 s10, s10, s11
-; SI-NEXT:    s_and_b32 s11, s80, 0xff
+; SI-NEXT:    s_and_b32 s11, s71, 0xff
 ; SI-NEXT:    s_lshl_b32 s11, s11, 16
-; SI-NEXT:    s_lshl_b32 s14, s81, 24
+; SI-NEXT:    s_lshl_b32 s14, s80, 24
 ; SI-NEXT:    s_and_b32 s10, s10, 0xffff
 ; SI-NEXT:    s_or_b32 s11, s14, s11
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 24, v0
@@ -66855,11 +66856,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s10
 ; SI-NEXT:    s_and_b32 s10, s12, 0xff
-; SI-NEXT:    s_lshl_b32 s11, s52, 8
+; SI-NEXT:    s_lshl_b32 s11, s54, 8
 ; SI-NEXT:    s_or_b32 s10, s10, s11
-; SI-NEXT:    s_and_b32 s11, s50, 0xff
+; SI-NEXT:    s_and_b32 s11, s52, 0xff
 ; SI-NEXT:    s_lshl_b32 s11, s11, 16
-; SI-NEXT:    s_lshl_b32 s12, s48, 24
+; SI-NEXT:    s_lshl_b32 s12, s50, 24
 ; SI-NEXT:    s_and_b32 s10, s10, 0xffff
 ; SI-NEXT:    s_or_b32 s11, s12, s11
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 28, v0
@@ -66868,11 +66869,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s10
 ; SI-NEXT:    s_and_b32 s10, s13, 0xff
-; SI-NEXT:    s_lshl_b32 s11, s68, 8
+; SI-NEXT:    s_lshl_b32 s11, s79, 8
 ; SI-NEXT:    s_or_b32 s10, s10, s11
-; SI-NEXT:    s_and_b32 s11, s69, 0xff
+; SI-NEXT:    s_and_b32 s11, s68, 0xff
 ; SI-NEXT:    s_lshl_b32 s11, s11, 16
-; SI-NEXT:    s_lshl_b32 s12, s70, 24
+; SI-NEXT:    s_lshl_b32 s12, s69, 24
 ; SI-NEXT:    s_and_b32 s10, s10, 0xffff
 ; SI-NEXT:    s_or_b32 s11, s12, s11
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 32, v0
@@ -66881,11 +66882,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s10
 ; SI-NEXT:    s_and_b32 s8, s8, 0xff
-; SI-NEXT:    s_lshl_b32 s10, s38, 8
+; SI-NEXT:    s_lshl_b32 s10, s48, 8
 ; SI-NEXT:    s_or_b32 s8, s8, s10
-; SI-NEXT:    s_and_b32 s10, s36, 0xff
+; SI-NEXT:    s_and_b32 s10, s38, 0xff
 ; SI-NEXT:    s_lshl_b32 s10, s10, 16
-; SI-NEXT:    s_lshl_b32 s11, s34, 24
+; SI-NEXT:    s_lshl_b32 s11, s36, 24
 ; SI-NEXT:    s_and_b32 s8, s8, 0xffff
 ; SI-NEXT:    s_or_b32 s10, s11, s10
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 36, v0
@@ -66907,11 +66908,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s8
 ; SI-NEXT:    s_and_b32 s6, s6, 0xff
-; SI-NEXT:    s_lshl_b32 s8, s30, 8
+; SI-NEXT:    s_lshl_b32 s8, s34, 8
 ; SI-NEXT:    s_or_b32 s6, s6, s8
-; SI-NEXT:    s_and_b32 s8, s94, 0xff
+; SI-NEXT:    s_and_b32 s8, s30, 0xff
 ; SI-NEXT:    s_lshl_b32 s8, s8, 16
-; SI-NEXT:    s_lshl_b32 s9, s92, 24
+; SI-NEXT:    s_lshl_b32 s9, s94, 24
 ; SI-NEXT:    s_and_b32 s6, s6, 0xffff
 ; SI-NEXT:    s_or_b32 s8, s9, s8
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 44, v0
@@ -66920,11 +66921,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s6
 ; SI-NEXT:    s_and_b32 s6, s7, 0xff
-; SI-NEXT:    s_lshl_b32 s7, s95, 8
+; SI-NEXT:    s_lshl_b32 s7, s31, 8
 ; SI-NEXT:    s_or_b32 s6, s6, s7
 ; SI-NEXT:    s_and_b32 s7, s35, 0xff
 ; SI-NEXT:    s_lshl_b32 s7, s7, 16
-; SI-NEXT:    s_lshl_b32 s8, s37, 24
+; SI-NEXT:    s_lshl_b32 s8, s63, 24
 ; SI-NEXT:    s_and_b32 s6, s6, 0xffff
 ; SI-NEXT:    s_or_b32 s7, s8, s7
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 48, v0
@@ -66933,11 +66934,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s6
 ; SI-NEXT:    s_and_b32 s4, s4, 0xff
-; SI-NEXT:    s_lshl_b32 s6, s90, 8
+; SI-NEXT:    s_lshl_b32 s6, s92, 8
 ; SI-NEXT:    s_or_b32 s4, s4, s6
-; SI-NEXT:    s_and_b32 s6, s88, 0xff
+; SI-NEXT:    s_and_b32 s6, s90, 0xff
 ; SI-NEXT:    s_lshl_b32 s6, s6, 16
-; SI-NEXT:    s_lshl_b32 s7, s78, 24
+; SI-NEXT:    s_lshl_b32 s7, s88, 24
 ; SI-NEXT:    s_and_b32 s4, s4, 0xffff
 ; SI-NEXT:    s_or_b32 s6, s7, s6
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 52, v0
@@ -66946,11 +66947,11 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_mov_b32_e32 v2, s4
 ; SI-NEXT:    s_and_b32 s4, s5, 0xff
-; SI-NEXT:    s_lshl_b32 s5, s79, 8
+; SI-NEXT:    s_lshl_b32 s5, s89, 8
 ; SI-NEXT:    s_or_b32 s4, s4, s5
-; SI-NEXT:    s_and_b32 s5, s89, 0xff
+; SI-NEXT:    s_and_b32 s5, s91, 0xff
 ; SI-NEXT:    s_lshl_b32 s5, s5, 16
-; SI-NEXT:    s_lshl_b32 s6, s91, 24
+; SI-NEXT:    s_lshl_b32 s6, s93, 24
 ; SI-NEXT:    s_and_b32 s4, s4, 0xffff
 ; SI-NEXT:    s_or_b32 s5, s6, s5
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 56, v0
@@ -66960,6 +66961,7 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    v_mov_b32_e32 v1, s4
 ; SI-NEXT:    v_readlane_b32 s19, v21, 11
 ; SI-NEXT:    v_readlane_b32 s17, v21, 17
+; SI-NEXT:    v_readlane_b32 s15, v21, 19
 ; SI-NEXT:    buffer_store_dword v1, v0, s[0:3], 0 offen
 ; SI-NEXT:    v_readlane_b32 s99, v20, 35
 ; SI-NEXT:    v_readlane_b32 s98, v20, 34
@@ -67010,51 +67012,50 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    v_writelane_b32 v21, s5, 1
 ; SI-NEXT:    ; implicit-def: $sgpr4
 ; SI-NEXT:    ; implicit-def: $sgpr40
-; SI-NEXT:    ; implicit-def: $sgpr60
-; SI-NEXT:    ; implicit-def: $sgpr74
-; SI-NEXT:    ; implicit-def: $sgpr47
+; SI-NEXT:    ; implicit-def: $sgpr58
+; SI-NEXT:    ; implicit-def: $sgpr72
+; SI-NEXT:    ; implicit-def: $sgpr45
 ; SI-NEXT:    ; implicit-def: $sgpr14
-; SI-NEXT:    ; implicit-def: $sgpr87
-; SI-NEXT:    ; implicit-def: $sgpr98
-; SI-NEXT:    ; implicit-def: $sgpr56
-; SI-NEXT:    ; implicit-def: $sgpr10
-; SI-NEXT:    ; implicit-def: $sgpr82
-; SI-NEXT:    ; implicit-def: $sgpr84
 ; SI-NEXT:    ; implicit-def: $sgpr86
+; SI-NEXT:    ; implicit-def: $sgpr97
+; SI-NEXT:    ; implicit-def: $sgpr46
+; SI-NEXT:    ; implicit-def: $sgpr10
+; SI-NEXT:    ; implicit-def: $sgpr81
+; SI-NEXT:    ; implicit-def: $sgpr83
+; SI-NEXT:    ; implicit-def: $sgpr85
+; SI-NEXT:    ; implicit-def: $sgpr70
 ; SI-NEXT:    ; implicit-def: $sgpr71
 ; SI-NEXT:    ; implicit-def: $sgpr80
-; SI-NEXT:    ; implicit-def: $sgpr81
+; SI-NEXT:    ; implicit-def: $sgpr79
 ; SI-NEXT:    ; implicit-def: $sgpr68
 ; SI-NEXT:    ; implicit-def: $sgpr69
-; SI-NEXT:    ; implicit-def: $sgpr70
 ; SI-NEXT:    ; implicit-def: $sgpr73
 ; SI-NEXT:    ; implicit-def: $sgpr75
 ; SI-NEXT:    ; implicit-def: $sgpr77
-; SI-NEXT:    ; implicit-def: $sgpr95
+; SI-NEXT:    ; implicit-def: $sgpr31
 ; SI-NEXT:    ; implicit-def: $sgpr35
-; SI-NEXT:    ; implicit-def: $sgpr37
-; SI-NEXT:    ; implicit-def: $sgpr79
+; SI-NEXT:    ; implicit-def: $sgpr63
 ; SI-NEXT:    ; implicit-def: $sgpr89
 ; SI-NEXT:    ; implicit-def: $sgpr91
+; SI-NEXT:    ; implicit-def: $sgpr93
 ; SI-NEXT:    ; implicit-def: $sgpr42
 ; SI-NEXT:    ; implicit-def: $sgpr66
 ; SI-NEXT:    ; implicit-def: $sgpr64
-; SI-NEXT:    ; implicit-def: $sgpr54
 ; SI-NEXT:    ; implicit-def: $sgpr12
+; SI-NEXT:    ; implicit-def: $sgpr54
 ; SI-NEXT:    ; implicit-def: $sgpr52
 ; SI-NEXT:    ; implicit-def: $sgpr50
-; SI-NEXT:    ; implicit-def: $sgpr48
 ; SI-NEXT:    ; implicit-def: $sgpr8
+; SI-NEXT:    ; implicit-def: $sgpr48
 ; SI-NEXT:    ; implicit-def: $sgpr38
 ; SI-NEXT:    ; implicit-def: $sgpr36
-; SI-NEXT:    ; implicit-def: $sgpr34
 ; SI-NEXT:    ; implicit-def: $sgpr6
+; SI-NEXT:    ; implicit-def: $sgpr34
 ; SI-NEXT:    ; implicit-def: $sgpr30
 ; SI-NEXT:    ; implicit-def: $sgpr94
 ; SI-NEXT:    ; implicit-def: $sgpr92
 ; SI-NEXT:    ; implicit-def: $sgpr90
 ; SI-NEXT:    ; implicit-def: $sgpr88
-; SI-NEXT:    ; implicit-def: $sgpr78
 ; SI-NEXT:    v_writelane_b32 v21, s4, 2
 ; SI-NEXT:    v_writelane_b32 v21, s5, 3
 ; SI-NEXT:    ; implicit-def: $sgpr4
@@ -67078,6 +67079,9 @@ define inreg <64 x i8> @bitcast_v32i16_to_v64i8_scalar(<32 x i16> inreg %a, i32 
 ; SI-NEXT:    ; implicit-def: $sgpr4
 ; SI-NEXT:    v_writelane_b32 v21, s4, 16
 ; SI-NEXT:    v_writelane_b32 v21, s5, 17
+; SI-NEXT:    ; implicit-def: $sgpr4
+; SI-NEXT:    v_writelane_b32 v21, s4, 18
+; SI-NEXT:    v_writelane_b32 v21, s5, 19
 ; SI-NEXT:    ; implicit-def: $sgpr4
 ; SI-NEXT:    s_branch .LBB97_2
 ;
@@ -88482,11 +88486,12 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    s_lshr_b64 s[66:67], s[16:17], 8
 ; SI-NEXT:    s_lshr_b64 s[68:69], s[20:21], 24
 ; SI-NEXT:    s_lshr_b64 s[70:71], s[20:21], 16
+; SI-NEXT:    s_lshr_b64 s[80:81], s[20:21], 8
 ; SI-NEXT:    v_lshrrev_b32_e32 v48, 24, v1
 ; SI-NEXT:    v_lshrrev_b32_e32 v39, 24, v4
-; SI-NEXT:    s_lshr_b32 s24, s76, 8
+; SI-NEXT:    s_lshr_b32 s23, s76, 8
 ; SI-NEXT:    v_lshrrev_b32_e32 v38, 24, v8
-; SI-NEXT:    s_lshr_b32 s23, s62, 8
+; SI-NEXT:    s_lshr_b32 s21, s62, 8
 ; SI-NEXT:    v_lshrrev_b32_e32 v37, 24, v20
 ; SI-NEXT:    s_lshr_b32 s18, s56, 8
 ; SI-NEXT:    v_lshrrev_b32_e32 v34, 24, v22
@@ -88498,13 +88503,12 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_lshrrev_b32_e32 v14, 24, v18
 ; SI-NEXT:    s_lshr_b32 s9, s14, 8
 ; SI-NEXT:    s_lshr_b32 s4, s8, 8
-; SI-NEXT:    s_lshr_b64 s[78:79], s[20:21], 8
-; SI-NEXT:    s_lshr_b64 s[86:87], s[12:13], 24
-; SI-NEXT:    s_lshr_b64 s[96:97], s[12:13], 16
-; SI-NEXT:    s_lshr_b64 s[98:99], s[12:13], 8
-; SI-NEXT:    s_lshr_b64 s[80:81], s[6:7], 24
-; SI-NEXT:    s_lshr_b64 s[82:83], s[6:7], 16
-; SI-NEXT:    s_lshr_b64 s[84:85], s[6:7], 8
+; SI-NEXT:    s_lshr_b64 s[96:97], s[12:13], 24
+; SI-NEXT:    s_lshr_b64 s[98:99], s[12:13], 16
+; SI-NEXT:    s_lshr_b64 s[78:79], s[12:13], 8
+; SI-NEXT:    s_lshr_b64 s[82:83], s[6:7], 24
+; SI-NEXT:    s_lshr_b64 s[84:85], s[6:7], 16
+; SI-NEXT:    s_lshr_b64 s[86:87], s[6:7], 8
 ; SI-NEXT:    s_cbranch_execnz .LBB109_3
 ; SI-NEXT:  .LBB109_2: ; %cmp.true
 ; SI-NEXT:    v_and_b32_e32 v15, 0xffff0000, v35
@@ -88662,8 +88666,9 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    s_lshr_b64 s[66:67], s[16:17], 8
 ; SI-NEXT:    s_lshr_b64 s[68:69], s[20:21], 24
 ; SI-NEXT:    s_lshr_b64 s[70:71], s[20:21], 16
-; SI-NEXT:    s_lshr_b32 s24, s76, 8
-; SI-NEXT:    s_lshr_b32 s23, s62, 8
+; SI-NEXT:    s_lshr_b64 s[80:81], s[20:21], 8
+; SI-NEXT:    s_lshr_b32 s23, s76, 8
+; SI-NEXT:    s_lshr_b32 s21, s62, 8
 ; SI-NEXT:    s_lshr_b32 s18, s56, 8
 ; SI-NEXT:    s_lshr_b32 s17, s42, 8
 ; SI-NEXT:    s_lshr_b32 s15, s22, 8
@@ -88678,51 +88683,50 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_lshrrev_b32_e32 v16, 24, v16
 ; SI-NEXT:    v_lshrrev_b32_e32 v15, 24, v15
 ; SI-NEXT:    v_lshrrev_b32_e32 v14, 24, v14
-; SI-NEXT:    s_lshr_b64 s[78:79], s[20:21], 8
-; SI-NEXT:    s_lshr_b64 s[86:87], s[12:13], 24
-; SI-NEXT:    s_lshr_b64 s[96:97], s[12:13], 16
-; SI-NEXT:    s_lshr_b64 s[98:99], s[12:13], 8
-; SI-NEXT:    s_lshr_b64 s[80:81], s[6:7], 24
-; SI-NEXT:    s_lshr_b64 s[82:83], s[6:7], 16
-; SI-NEXT:    s_lshr_b64 s[84:85], s[6:7], 8
+; SI-NEXT:    s_lshr_b64 s[96:97], s[12:13], 24
+; SI-NEXT:    s_lshr_b64 s[98:99], s[12:13], 16
+; SI-NEXT:    s_lshr_b64 s[78:79], s[12:13], 8
+; SI-NEXT:    s_lshr_b64 s[82:83], s[6:7], 24
+; SI-NEXT:    s_lshr_b64 s[84:85], s[6:7], 16
+; SI-NEXT:    s_lshr_b64 s[86:87], s[6:7], 8
 ; SI-NEXT:  .LBB109_3: ; %end
 ; SI-NEXT:    s_and_b32 s7, s74, 0xff
 ; SI-NEXT:    s_lshl_b32 s13, s92, 8
 ; SI-NEXT:    s_or_b32 s7, s7, s13
 ; SI-NEXT:    s_and_b32 s13, s88, 0xff
 ; SI-NEXT:    v_readlane_b32 s74, v41, 0
-; SI-NEXT:    s_lshl_b32 s21, s74, 24
+; SI-NEXT:    s_lshl_b32 s24, s74, 24
 ; SI-NEXT:    s_lshl_b32 s13, s13, 16
-; SI-NEXT:    s_or_b32 s13, s21, s13
+; SI-NEXT:    s_or_b32 s13, s24, s13
 ; SI-NEXT:    s_and_b32 s7, s7, 0xffff
 ; SI-NEXT:    s_or_b32 s7, s7, s13
 ; SI-NEXT:    v_mov_b32_e32 v1, s7
 ; SI-NEXT:    s_and_b32 s7, s76, 0xff
-; SI-NEXT:    s_lshl_b32 s13, s24, 8
+; SI-NEXT:    s_lshl_b32 s13, s23, 8
 ; SI-NEXT:    s_or_b32 s7, s7, s13
 ; SI-NEXT:    s_and_b32 s13, s73, 0xff
 ; SI-NEXT:    s_lshl_b32 s13, s13, 16
 ; SI-NEXT:    v_lshlrev_b32_e32 v2, 24, v48
 ; SI-NEXT:    v_or_b32_e32 v2, s13, v2
 ; SI-NEXT:    s_and_b32 s7, s7, 0xffff
-; SI-NEXT:    v_or_b32_e32 v2, s7, v2
+; SI-NEXT:    buffer_store_dword v1, v0, s[0:3], 0 offen
+; SI-NEXT:    s_waitcnt expcnt(0)
+; SI-NEXT:    v_or_b32_e32 v1, s7, v2
 ; SI-NEXT:    s_and_b32 s7, s60, 0xff
 ; SI-NEXT:    s_lshl_b32 s13, s30, 8
 ; SI-NEXT:    s_or_b32 s7, s7, s13
 ; SI-NEXT:    s_and_b32 s13, s94, 0xff
 ; SI-NEXT:    s_lshl_b32 s13, s13, 16
-; SI-NEXT:    s_lshl_b32 s21, s90, 24
+; SI-NEXT:    s_lshl_b32 s23, s90, 24
 ; SI-NEXT:    s_and_b32 s7, s7, 0xffff
-; SI-NEXT:    s_or_b32 s13, s21, s13
-; SI-NEXT:    buffer_store_dword v1, v0, s[0:3], 0 offen
-; SI-NEXT:    s_waitcnt expcnt(0)
-; SI-NEXT:    v_add_i32_e32 v1, vcc, 4, v0
+; SI-NEXT:    s_or_b32 s13, s23, s13
+; SI-NEXT:    v_add_i32_e32 v2, vcc, 4, v0
 ; SI-NEXT:    s_or_b32 s7, s7, s13
-; SI-NEXT:    buffer_store_dword v2, v1, s[0:3], 0 offen
-; SI-NEXT:    s_waitcnt expcnt(0)
+; SI-NEXT:    buffer_store_dword v1, v2, s[0:3], 0 offen
 ; SI-NEXT:    v_mov_b32_e32 v2, s7
 ; SI-NEXT:    s_and_b32 s7, s62, 0xff
-; SI-NEXT:    s_lshl_b32 s13, s23, 8
+; SI-NEXT:    s_lshl_b32 s13, s21, 8
+; SI-NEXT:    s_waitcnt expcnt(0)
 ; SI-NEXT:    v_add_i32_e32 v1, vcc, 8, v0
 ; SI-NEXT:    s_or_b32 s7, s7, s13
 ; SI-NEXT:    s_and_b32 s13, s59, 0xff
@@ -88808,7 +88812,7 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_or_b32_e32 v1, s13, v1
 ; SI-NEXT:    v_or_b32_e32 v1, s7, v1
 ; SI-NEXT:    s_and_b32 s7, s20, 0xff
-; SI-NEXT:    s_lshl_b32 s13, s78, 8
+; SI-NEXT:    s_lshl_b32 s13, s80, 8
 ; SI-NEXT:    s_or_b32 s7, s7, s13
 ; SI-NEXT:    s_and_b32 s13, s70, 0xff
 ; SI-NEXT:    s_lshl_b32 s13, s13, 16
@@ -88833,11 +88837,11 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_or_b32_e32 v1, s10, v1
 ; SI-NEXT:    v_or_b32_e32 v1, s7, v1
 ; SI-NEXT:    s_and_b32 s7, s12, 0xff
-; SI-NEXT:    s_lshl_b32 s10, s98, 8
+; SI-NEXT:    s_lshl_b32 s10, s78, 8
 ; SI-NEXT:    s_or_b32 s7, s7, s10
-; SI-NEXT:    s_and_b32 s10, s96, 0xff
+; SI-NEXT:    s_and_b32 s10, s98, 0xff
 ; SI-NEXT:    s_lshl_b32 s10, s10, 16
-; SI-NEXT:    s_lshl_b32 s12, s86, 24
+; SI-NEXT:    s_lshl_b32 s12, s96, 24
 ; SI-NEXT:    s_and_b32 s7, s7, 0xffff
 ; SI-NEXT:    s_or_b32 s10, s12, s10
 ; SI-NEXT:    s_waitcnt expcnt(0)
@@ -88858,11 +88862,11 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    v_or_b32_e32 v1, s9, v1
 ; SI-NEXT:    v_or_b32_e32 v1, s7, v1
 ; SI-NEXT:    s_and_b32 s6, s6, 0xff
-; SI-NEXT:    s_lshl_b32 s7, s84, 8
+; SI-NEXT:    s_lshl_b32 s7, s86, 8
 ; SI-NEXT:    s_or_b32 s6, s6, s7
-; SI-NEXT:    s_and_b32 s7, s82, 0xff
+; SI-NEXT:    s_and_b32 s7, s84, 0xff
 ; SI-NEXT:    s_lshl_b32 s7, s7, 16
-; SI-NEXT:    s_lshl_b32 s9, s80, 24
+; SI-NEXT:    s_lshl_b32 s9, s82, 24
 ; SI-NEXT:    s_and_b32 s6, s6, 0xffff
 ; SI-NEXT:    s_or_b32 s7, s9, s7
 ; SI-NEXT:    s_waitcnt expcnt(0)
@@ -88936,7 +88940,7 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    ; implicit-def: $sgpr88
 ; SI-NEXT:    v_writelane_b32 v41, s5, 1
 ; SI-NEXT:    ; implicit-def: $sgpr76
-; SI-NEXT:    ; implicit-def: $sgpr24
+; SI-NEXT:    ; implicit-def: $sgpr23
 ; SI-NEXT:    ; implicit-def: $sgpr73
 ; SI-NEXT:    ; implicit-def: $vgpr48
 ; SI-NEXT:    ; implicit-def: $sgpr60
@@ -88944,7 +88948,7 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    ; implicit-def: $sgpr94
 ; SI-NEXT:    ; implicit-def: $sgpr90
 ; SI-NEXT:    ; implicit-def: $sgpr62
-; SI-NEXT:    ; implicit-def: $sgpr23
+; SI-NEXT:    ; implicit-def: $sgpr21
 ; SI-NEXT:    ; implicit-def: $sgpr59
 ; SI-NEXT:    ; implicit-def: $vgpr39
 ; SI-NEXT:    ; implicit-def: $sgpr46
@@ -88978,21 +88982,21 @@ define inreg <64 x i8> @bitcast_v32bf16_to_v64i8_scalar(<32 x bfloat> inreg %a, 
 ; SI-NEXT:    ; implicit-def: $vgpr14
 ; SI-NEXT:    ; implicit-def: $sgpr41
 ; SI-NEXT:    ; implicit-def: $sgpr20
-; SI-NEXT:    ; implicit-def: $sgpr78
+; SI-NEXT:    ; implicit-def: $sgpr80
 ; SI-NEXT:    ; implicit-def: $sgpr70
 ; SI-NEXT:    ; implicit-def: $sgpr68
 ; SI-NEXT:    ; implicit-def: $sgpr28
 ; SI-NEXT:    ; implicit-def: $sgpr19
 ; SI-NEXT:    ; implicit-def: $sgpr12
+; SI-NEXT:    ; implicit-def: $sgpr78
 ; SI-NEXT:    ; implicit-def: $sgpr98
 ; SI-NEXT:    ; implicit-def: $sgpr96
-; SI-NEXT:    ; implicit-def: $sgpr86
 ; SI-NEXT:    ; implicit-def: $sgpr14
 ; SI-NEXT:    ; implicit-def: $sgpr11
 ; SI-NEXT:    ; implicit-def: $sgpr6
+; SI-NEXT:    ; implicit-def: $sgpr86
 ; SI-NEXT:    ; implicit-def: $sgpr84
 ; SI-NEXT:    ; implicit-def: $sgpr82
-; SI-NEXT:    ; implicit-def: $sgpr80
 ; SI-NEXT:    ; implicit-def: $sgpr8
 ; SI-NEXT:    ; implicit-def: $sgpr5
 ; SI-NEXT:    s_branch .LBB109_2
