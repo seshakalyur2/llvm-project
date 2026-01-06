@@ -4780,6 +4780,11 @@ defm emit_compact_unwind_non_canonical : BoolFOption<"emit-compact-unwind-non-ca
   PosFlag<SetTrue, [], [ClangOption, CC1Option, CC1AsOption],
           "Try emitting Compact-Unwind for non-canonical entries. Maybe overridden by other constraints">,
   NegFlag<SetFalse>>;
+defm large_fde_encoding : BoolFOption<"large-fde-encoding",
+  CodeGenOpts<"LargeFDEEncoding">, DefaultFalse,
+  PosFlag<SetTrue, [], [ClangOption, CC1Option, CC1AsOption],
+          "Use 8-byte pointers for ELF FDE CFI encoding. Useful when text sections may exceed 2GB">,
+  NegFlag<SetFalse>>;
 def g_Flag : Flag<["-"], "g">, Group<g_Group>,
     Visibility<[ClangOption, CLOption, DXCOption, FlangOption]>,
     HelpText<"Generate source-level debug information">;

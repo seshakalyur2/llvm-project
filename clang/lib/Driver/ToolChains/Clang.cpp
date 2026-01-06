@@ -5625,6 +5625,9 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
                    options::OPT_fno_merge_all_constants, false))
     CmdArgs.push_back("-fmerge-all-constants");
 
+  Args.addOptInFlag(CmdArgs, options::OPT_flarge_fde_encoding,
+                    options::OPT_fno_large_fde_encoding);
+
   Args.addOptOutFlag(CmdArgs, options::OPT_fdelete_null_pointer_checks,
                      options::OPT_fno_delete_null_pointer_checks);
 
