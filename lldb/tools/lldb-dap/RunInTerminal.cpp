@@ -9,7 +9,9 @@
 #include "RunInTerminal.h"
 #include "JSONUtils.h"
 
-#if !defined(_WIN32)
+#ifdef _WIN32
+#include "lldb/Host/windows/windows.h"
+#else
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -97,7 +99,7 @@ static Error ToError(const RunInTerminalMessage &message) {
 
 RunInTerminalLauncherCommChannel::RunInTerminalLauncherCommChannel(
     StringRef comm_file)
-    : m_io(comm_file, "debug adapter") {}
+    : m_io(FifoFileIO(FifoFile(comm_file), "debug adapter")) {}
 
 Error RunInTerminalLauncherCommChannel::WaitUntilDebugAdapterAttaches(
     std::chrono::milliseconds timeout) {
@@ -115,6 +117,10 @@ Error RunInTerminalLauncherCommChannel::NotifyPid() {
   return m_io.SendJSON(RunInTerminalMessagePid(getpid()).ToJSON());
 }
 
+Error RunInTerminalLauncherCommChannel::NotifyPid(int pid) {
+  return m_io.SendJSON(RunInTerminalMessagePid(pid).ToJSON());
+}
+
 void RunInTerminalLauncherCommChannel::NotifyError(StringRef error) {
   if (Error err = m_io.SendJSON(RunInTerminalMessageError(error).ToJSON(),
                                 std::chrono::seconds(2)))
@@ -123,6 +129,10 @@ void RunInTerminalLauncherCommChannel::NotifyError(StringRef error) {
 
 RunInTerminalDebugAdapterCommChannel::RunInTerminalDebugAdapterCommChannel(
     StringRef comm_file)
+    : m_io(comm_file, "runInTerminal launcher") {}
+
+RunInTerminalDebugAdapterCommChannel::RunInTerminalDebugAdapterCommChannel(
+    FifoFile comm_file)
     : m_io(comm_file, "runInTerminal launcher") {}
 
 // Can't use \a std::future<llvm::Error> because it doesn't compile on Windows
@@ -139,7 +149,7 @@ RunInTerminalDebugAdapterCommChannel::NotifyDidAttach() {
 
 Expected<lldb::pid_t> RunInTerminalDebugAdapterCommChannel::GetLauncherPid() {
   if (Expected<RunInTerminalMessageUP> message =
-          GetNextMessage(m_io, std::chrono::seconds(20))) {
+          GetNextMessage(m_io, std::chrono::seconds(2000))) {
     if (message.get()->kind == eRunInTerminalMessageKindPID)
       return message.get()->GetAsPidMessage()->pid;
     return ToError(*message.get());
@@ -159,12 +169,19 @@ std::string RunInTerminalDebugAdapterCommChannel::GetLauncherError() {
 
 Expected<std::shared_ptr<FifoFile>> CreateRunInTerminalCommFile() {
   SmallString<256> comm_file;
+#if _WIN32
+  char pipe_name[MAX_PATH];
+  sprintf(pipe_name, "\\\\.\\pipe\\lldb-dap-run-in-terminal-comm-%d",
+          GetCurrentProcessId());
+  return CreateFifoFile(pipe_name);
+#else
   if (std::error_code EC = sys::fs::getPotentiallyUniqueTempFileName(
           "lldb-dap-run-in-terminal-comm", "", comm_file))
     return createStringError(EC, "Error making unique file name for "
                                  "runInTerminal communication files");
 
   return CreateFifoFile(comm_file.str());
+#endif
 }
 
 } // namespace lldb_dap

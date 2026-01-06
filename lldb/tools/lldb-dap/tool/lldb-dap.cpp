@@ -271,9 +271,154 @@ static llvm::Error LaunchRunInTerminalTarget(llvm::opt::Arg &target_arg,
                                              lldb::pid_t debugger_pid,
                                              llvm::StringRef stdio,
                                              char *argv[]) {
+  const char *timeout_env_var = getenv("LLDB_DAP_RIT_TIMEOUT_IN_MS");
+  int timeout_in_ms =
+      timeout_env_var != nullptr ? atoi(timeout_env_var) : 20000;
+
 #if defined(_WIN32)
-  return llvm::createStringError(
-      "runInTerminal is only supported on POSIX systems");
+  lldb_private::FileSystem::Initialize();
+
+  RunInTerminalLauncherCommChannel comm_channel(comm_file);
+
+  std::string cmdline;
+  for (int i = 0; argv[i] != nullptr; ++i) {
+    if (i > 0)
+      cmdline += " ";
+
+    std::string arg = argv[i];
+    if (arg.find(' ') != std::string::npos) {
+      cmdline += "\"" + arg + "\"";
+    } else {
+      cmdline += arg;
+    }
+  }
+
+  STARTUPINFOA startup_info = {};
+  startup_info.cb = sizeof(startup_info);
+
+  HANDLE stdin_handle = GetStdHandle(STD_INPUT_HANDLE);
+  HANDLE stdout_handle = GetStdHandle(STD_OUTPUT_HANDLE);
+  HANDLE stderr_handle = GetStdHandle(STD_ERROR_HANDLE);
+  bool handles_inherited = false;
+
+  if (!stdio.empty()) {
+    llvm::SmallVector<llvm::StringRef, 3> files;
+    stdio.split(files, ':');
+    while (files.size() < 3)
+      files.push_back(files.back());
+
+    SECURITY_ATTRIBUTES sa = {};
+    sa.nLength = sizeof(sa);
+    sa.bInheritHandle = TRUE;
+
+    // STDIN
+    if (!files[0].empty()) {
+      stdin_handle = CreateFileA(files[0].str().c_str(), GENERIC_READ,
+                                 FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                                 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+      if (stdin_handle == INVALID_HANDLE_VALUE) {
+        std::string error = "Failed to open stdin file: " + files[0].str();
+        comm_channel.NotifyError(error);
+        return llvm::createStringError(
+            std::error_code(GetLastError(), std::system_category()),
+            std::move(error));
+      }
+    }
+
+    // STDOUT
+    if (!files[1].empty()) {
+      stdout_handle = CreateFileA(files[1].str().c_str(), GENERIC_WRITE,
+                                  FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                                  CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+      if (stdout_handle == INVALID_HANDLE_VALUE) {
+        if (stdin_handle != GetStdHandle(STD_INPUT_HANDLE))
+          CloseHandle(stdin_handle);
+        std::string error = "Failed to open stdout file: " + files[1].str();
+        comm_channel.NotifyError(error);
+        return llvm::createStringError(
+            std::error_code(GetLastError(), std::system_category()),
+            std::move(error));
+      }
+    }
+
+    // STDERR
+    if (!files[2].empty()) {
+      if (files[2] == files[1]) {
+        if (!DuplicateHandle(GetCurrentProcess(), stdout_handle,
+                             GetCurrentProcess(), &stderr_handle, 0, TRUE,
+                             DUPLICATE_SAME_ACCESS)) {
+          if (stdin_handle != GetStdHandle(STD_INPUT_HANDLE))
+            CloseHandle(stdin_handle);
+          if (stdout_handle != GetStdHandle(STD_OUTPUT_HANDLE))
+            CloseHandle(stdout_handle);
+          std::string error = "Failed to duplicate stdout handle for stderr";
+          comm_channel.NotifyError(error);
+          return llvm::createStringError(
+              std::error_code(GetLastError(), std::system_category()),
+              std::move(error));
+        }
+      } else {
+        stderr_handle = CreateFileA(files[2].str().c_str(), GENERIC_WRITE,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                                    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (stderr_handle == INVALID_HANDLE_VALUE) {
+          if (stdin_handle != GetStdHandle(STD_INPUT_HANDLE))
+            CloseHandle(stdin_handle);
+          if (stdout_handle != GetStdHandle(STD_OUTPUT_HANDLE))
+            CloseHandle(stdout_handle);
+          std::string error = "Failed to open stderr file: " + files[2].str();
+          comm_channel.NotifyError(error);
+          return llvm::createStringError(
+              std::error_code(GetLastError(), std::system_category()),
+              std::move(error));
+        }
+      }
+    }
+
+    startup_info.dwFlags |= STARTF_USESTDHANDLES;
+    startup_info.hStdInput = stdin_handle;
+    startup_info.hStdOutput = stdout_handle;
+    startup_info.hStdError = stderr_handle;
+    handles_inherited = true;
+  }
+
+  PROCESS_INFORMATION process_info = {};
+
+  // Start the process in a suspended state, while we attach the debugger.
+  BOOL success = CreateProcessA(NULL, const_cast<char *>(cmdline.c_str()), NULL,
+                                NULL, handles_inherited, CREATE_SUSPENDED, NULL,
+                                NULL, &startup_info, &process_info);
+
+  if (stdin_handle != GetStdHandle(STD_INPUT_HANDLE))
+    CloseHandle(stdin_handle);
+  if (stdout_handle != GetStdHandle(STD_OUTPUT_HANDLE))
+    CloseHandle(stdout_handle);
+  if (stderr_handle != GetStdHandle(STD_ERROR_HANDLE))
+    CloseHandle(stderr_handle);
+
+  if (!success) {
+    DWORD error_code = GetLastError();
+    std::string error = "Failed to launch target process";
+    comm_channel.NotifyError(error);
+    return llvm::createStringError(
+        std::error_code(error_code, std::system_category()), std::move(error));
+  }
+
+  // Notify the pid of the process to debug to the debugger. It will attach to
+  // the newly created process.
+  if (llvm::Error err = comm_channel.NotifyPid(process_info.dwProcessId))
+    return err;
+
+  if (llvm::Error err = comm_channel.WaitUntilDebugAdapterAttaches(
+          std::chrono::milliseconds(timeout_in_ms)))
+    return err;
+
+  // The debugger attached to the process. We can resume it.
+  ResumeThread(process_info.hThread);
+
+  // Wait for child to complete to match POSIX behavior.
+  WaitForSingleObject(process_info.hProcess, INFINITE);
+  ExitProcess(0); // TODO: Should we return the exit code of the process?
 #else
 
   // On Linux with the Yama security module enabled, a process can only attach
