@@ -12,12 +12,15 @@
 // template <class U>
 //   optional(optional<U>&& rhs);
 
+// optional<T&>: optional(optional<U>& rhs)
+
 #include <cassert>
 #include <memory>
 #include <optional>
 #include <type_traits>
 #include <utility>
 
+#include "copy_move_types.h"
 #include "test_macros.h"
 
 using std::optional;
@@ -68,6 +71,59 @@ TEST_CONSTEXPR_CXX20 bool test_all() {
   return true;
 }
 
+#if TEST_STD_VER >= 26
+constexpr bool test_ref() {
+  // optional(optional<U>&)
+  {
+    int i = 1;
+    std::optional<int&> o1{i};
+    std::optional<int&> o2{o1};
+
+    ASSERT_NOEXCEPT(std::optional<int&>(o2));
+    assert(o2.has_value());
+    assert(&(*o1) == &(*o2));
+    assert(*o1 == i);
+    assert(*o2 == i);
+  }
+
+  {
+    std::optional<int&> o1;
+    std::optional<int&> o2{o1};
+    ASSERT_NOEXCEPT(std::optional<int&>(o2));
+    assert(!o2.has_value());
+  }
+  // optional(optional<U>&&)
+  {
+    int i = 1;
+    std::optional<int&> o1{i};
+    std::optional<int&> o2{std::move(o1)};
+
+    // trivial move constructor should just copy the reference
+    ASSERT_NOEXCEPT(std::optional<int&>(o2));
+    assert(o2.has_value());
+    assert(&(*o1) == &(*o2));
+    assert(*o1 == i);
+    assert(*o2 == i);
+  }
+
+  {
+    std::optional<int&> o1;
+    std::optional<int&> o2{std::move(o1)};
+    ASSERT_NOEXCEPT(std::optional<int&>(o2));
+    assert(!o2.has_value());
+  }
+  {
+    TracedCopyMove t{};
+    std::optional<TracedCopyMove&> o1{t};
+    std::optional<TracedCopyMove> o2{std::move(o1)};
+    assert(t.constMove == 0);
+    assert(t.nonConstMove == 0);
+  }
+
+  return true;
+}
+#endif
+
 int main(int, char**) {
   test_all<short, int>();
   test_all<int, X>();
@@ -86,5 +142,9 @@ int main(int, char**) {
 
   static_assert(!(std::is_constructible<optional<X>, optional<Z>>::value), "");
 
+#if TEST_STD_VER >= 26
+  assert(test_ref());
+  static_assert(test_ref());
+#endif
   return 0;
 }
