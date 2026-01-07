@@ -6,20 +6,64 @@
 //
 //===----------------------------------------------------------------------===//
 
-// UNSUPPORTED: c++03, c++11, c++14
+// REQUIRES: std-at-least-c++17
 
 // check that <memory_resource> functions are marked [[nodiscard]]
-
-// clang-format off
 
 #include <memory_resource>
 
 #include "test_macros.h"
 
 void test() {
-  std::pmr::memory_resource* resource = std::pmr::null_memory_resource();
-  resource->allocate(1); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+  {
+    std::pmr::memory_resource* r = std::pmr::null_memory_resource();
 
-  std::pmr::polymorphic_allocator<int> polymorphic_allocator;
-  polymorphic_allocator.allocate(1); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    r->allocate(1);
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    r->is_equal(*r);
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    std::pmr::get_default_resource();
+    // expected-warning@+1 {{ignoring return value of function declared with const attribute}}
+    std::pmr::new_delete_resource();
+    // expected-warning@+1 {{ignoring return value of function declared with const attribute}}
+    std::pmr::null_memory_resource();
+  }
+
+  {
+    std::pmr::monotonic_buffer_resource r;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    r.upstream_resource();
+  }
+
+  {
+    std::pmr::polymorphic_allocator<int> a;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    a.allocate(1);
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    a.select_on_container_copy_construction();
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    a.resource();
+  }
+
+  {
+    std::pmr::synchronized_pool_resource r;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    r.upstream_resource();
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    r.options();
+  }
+
+  {
+    std::pmr::unsynchronized_pool_resource r;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    r.upstream_resource();
+    // expected-warning@+1 {{ignoring return value of function declared with pure attribute}}
+    r.options();
+  }
 }
