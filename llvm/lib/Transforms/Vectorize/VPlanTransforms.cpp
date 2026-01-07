@@ -2947,7 +2947,7 @@ static VPRecipeBase *optimizeMaskToEVL(VPValue *HeaderMask,
   };
 
   auto MatchVecEndVF = m_c_Mul(
-      m_SpecificSInt(-1),
+      m_AllOnes(),
       m_Sub(m_ZExtOrTruncOrSelf(m_Specific(&Plan->getVF())), m_SpecificInt(1)));
 
   if (match(&CurRecipe,
