@@ -1004,13 +1004,13 @@ buildStub(const ELFObjectFile<ELFT> &ElfObj) {
     if (!VerDefOrError)
       return appendToError(VerDefOrError.takeError(),
                            "when reading symbol version definitions");
-    for (const VerDef &VerDef : *VerDefOrError) {
-      std::vector<std::string> Parents;
-      for (const VerdAux &VerDAux : VerDef.AuxV) {
-        Parents.push_back(VerDAux.Name);
-      }
-      DestStub->VersionDefinitions.push_back({VerDef.Name, std::move(Parents)});
-    }
+    transform(*VerDefOrError, std::back_inserter(DestStub->VersionDefinitions),
+              [](const VerDef &VerDef) {
+                std::vector<std::string> Parents;
+                transform(VerDef.AuxV, std::back_inserter(Parents),
+                          [](const VerdAux &VerDAux) { return VerDAux.Name; });
+                return IFSVerDef{VerDef.Name, std::move(Parents)};
+              });
   }
 
   const Elf_Shdr *VerNeedPtr = EDynSym->getVerNeed();
@@ -1020,15 +1020,16 @@ buildStub(const ELFObjectFile<ELFT> &ElfObj) {
     if (!VerNeedOrError)
       return appendToError(VerNeedOrError.takeError(),
                            "when reading symbol version needs");
-    for (const VerNeed &VerNeed : *VerNeedOrError) {
-      std::string File = VerNeed.File;
-      IFSVerNeed IFSVerNeed;
-      IFSVerNeed.File = VerNeed.File;
-      for (const VernAux &VerNAux : VerNeed.AuxV) {
-        IFSVerNeed.Names.push_back(VerNAux.Name.c_str());
-      }
-      DestStub->VersionRequirements.push_back(IFSVerNeed);
-    }
+    transform(*VerNeedOrError,
+              std::back_inserter(DestStub->VersionRequirements),
+              [](const VerNeed &VerNeed) {
+                std::vector<std::string> Names;
+                transform(VerNeed.AuxV, std::back_inserter(Names),
+                          [](const VernAux &VerNAux) {
+                            return VerNAux.Name.c_str();
+                          });
+                return IFSVerNeed{VerNeed.File, std::move(Names)};
+              });
   }
 
   // Populate Symbols from .dynsym table and dynamic string table.
