@@ -2370,6 +2370,13 @@ public:
     FunctionDeclBits.IsInstantiatedFromMemberTemplate = Val;
   }
 
+  bool bodyContainsNonStreamingSafeExpression() const {
+    return FunctionDeclBits.BodyContainsNonStreamingSafeExpression;
+  }
+  void setBodyContainsNonStreamingSafeExpression(bool Val = true) {
+    FunctionDeclBits.BodyContainsNonStreamingSafeExpression = Val;
+  }
+
   /// Whether this function is "trivial" in some specialized C++ senses.
   /// Can only be true for default constructors, copy constructors,
   /// copy assignment operators, and destructors.  Not meaningful until

@@ -1231,11 +1231,12 @@ enum class ArmSMEInlinability : uint8_t {
   ErrorCalleeRequiresNewZT0 = 1 << 1,
   WarnIncompatibleStreamingModes = 1 << 2,
   ErrorIncompatibleStreamingModes = 1 << 3,
+  ErrorContainsNonStreamingBuiltin = 1 << 4,
 
   IncompatibleStreamingModes =
       WarnIncompatibleStreamingModes | ErrorIncompatibleStreamingModes,
 
-  LLVM_MARK_AS_BITMASK_ENUM(/*LargestValue=*/ErrorIncompatibleStreamingModes),
+  LLVM_MARK_AS_BITMASK_ENUM(/*LargestValue=*/ErrorContainsNonStreamingBuiltin),
 };
 
 /// Determines if there are any Arm SME ABI issues with inlining \p Callee into
@@ -1248,8 +1249,14 @@ static ArmSMEInlinability GetArmSMEInlinability(const FunctionDecl *Caller,
       IsArmStreamingFunction(Callee, /*IncludeLocallyStreaming=*/true);
   bool CallerIsStreamingCompatible = isStreamingCompatible(Caller);
   bool CalleeIsStreamingCompatible = isStreamingCompatible(Callee);
+  bool CalleeContainsNonStreamingBuiltinCall =
+      Callee->bodyContainsNonStreamingSafeExpression();
 
   ArmSMEInlinability Inlinability = ArmSMEInlinability::Ok;
+
+  if ((CallerIsStreamingCompatible || CallerIsStreaming) &&
+      CalleeContainsNonStreamingBuiltinCall)
+    Inlinability |= ArmSMEInlinability::ErrorContainsNonStreamingBuiltin;
 
   if (!CalleeIsStreamingCompatible &&
       (CallerIsStreaming != CalleeIsStreaming || CallerIsStreamingCompatible)) {
@@ -1258,6 +1265,7 @@ static ArmSMEInlinability GetArmSMEInlinability(const FunctionDecl *Caller,
     else
       Inlinability |= ArmSMEInlinability::WarnIncompatibleStreamingModes;
   }
+
   if (auto *NewAttr = Callee->getAttr<ArmNewAttr>()) {
     if (NewAttr->isNewZA())
       Inlinability |= ArmSMEInlinability::ErrorCalleeRequiresNewZA;
@@ -1275,6 +1283,12 @@ void AArch64TargetCodeGenInfo::checkFunctionCallABIStreaming(
     return;
 
   ArmSMEInlinability Inlinability = GetArmSMEInlinability(Caller, Callee);
+
+  if ((Inlinability & ArmSMEInlinability::ErrorContainsNonStreamingBuiltin) !=
+      ArmSMEInlinability::Ok)
+    CGM.getDiags().Report(
+        CallLoc, diag::err_function_always_inline_non_streaming_builtins)
+        << Callee->getDeclName();
 
   if ((Inlinability & ArmSMEInlinability::IncompatibleStreamingModes) !=
       ArmSMEInlinability::Ok)

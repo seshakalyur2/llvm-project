@@ -6916,6 +6916,13 @@ ExprResult Sema::BuildResolvedCallExpr(Expr *Fn, NamedDecl *NDecl,
   FunctionDecl *FDecl = dyn_cast_or_null<FunctionDecl>(NDecl);
   unsigned BuiltinID = (FDecl ? FDecl->getBuiltinID() : 0);
 
+  if (auto *Caller = getCurFunctionDecl()) {
+    if (FDecl && FDecl->hasAttr<AlwaysInlineAttr>() &&
+        FDecl->bodyContainsNonStreamingSafeExpression()) {
+      Caller->setBodyContainsNonStreamingSafeExpression();
+    }
+  }
+
   auto IsSJLJ = [&] {
     switch (BuiltinID) {
     case Builtin::BI__builtin_longjmp:
