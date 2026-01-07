@@ -154,6 +154,8 @@ public:
   bool shouldAnalyzePhysregInMachineLoopInfo(MCRegister R) const override;
 
   bool isIgnoredCVReg(MCRegister LLVMReg) const override;
+
+  MCRegister getStatusFlagsRegister() const override;
 };
 
 } // end namespace llvm
