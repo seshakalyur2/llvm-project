@@ -1412,6 +1412,14 @@ void VPUser::replaceUsesOfWith(VPValue *From, VPValue *To) {
   }
 }
 
+void VPUser::replaceUsesOfWith(
+    const SmallDenseMap<VPValue *, VPValue *> &Replacements) {
+  for (unsigned Idx = 0; Idx != getNumOperands(); ++Idx) {
+    VPValue *OpIdx = getOperand(Idx);
+    setOperand(Idx, Replacements.lookup_or(OpIdx, OpIdx));
+  }
+}
+
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
 void VPValue::printAsOperand(raw_ostream &OS, VPSlotTracker &Tracker) const {
   OS << Tracker.getOrCreateName(this);
