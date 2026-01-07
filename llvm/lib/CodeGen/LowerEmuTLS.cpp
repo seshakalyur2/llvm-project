@@ -150,6 +150,17 @@ bool addEmuTlsVar(Module &M, const GlobalVariable *GV) {
   Type *GVType = GV->getValueType();
   Align GVAlignment = DL.getValueOrABITypeAlignment(GV->getAlign(), GVType);
 
+  // For larger TLS variables that might be accessed via memcpy/memmove,
+  // use the preferred alignment to ensure the backend can use optimized
+  // vector instructions (e.g., ARM NEON vld1.64 requires 16-byte alignment).
+  // This fixes the mismatch where emulated TLS allocates with lower alignment
+  // than what the code generator assumes.
+  TypeSize TS = DL.getTypeStoreSize(GVType);
+  if (TS.isScalable() || TS.getFixedValue() >= 32) {
+    Align PreferredAlign = DL.getPreferredAlign(GV);
+    GVAlignment = std::max(GVAlignment, PreferredAlign);
+  }
+
   // Define "__emutls_t.*" if there is InitValue
   GlobalVariable *EmuTlsTmplVar = nullptr;
   if (InitValue) {
