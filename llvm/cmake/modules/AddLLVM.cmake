@@ -26,8 +26,9 @@ function(llvm_update_compile_flags name)
   # force EH
   if(LLVM_REQUIRES_EH OR LLVM_ENABLE_EH)
     if(NOT (LLVM_REQUIRES_RTTI OR LLVM_ENABLE_RTTI))
-      message(AUTHOR_WARNING "Exception handling requires RTTI. Enabling RTTI for ${name}")
-      set(LLVM_REQUIRES_RTTI ON)
+      # XXX: still required?
+      #message(AUTHOR_WARNING "Exception handling requires RTTI. Enabling RTTI for ${name}")
+      #set(LLVM_REQUIRES_RTTI ON)
     endif()
     if(MSVC)
       list(APPEND LLVM_COMPILE_CXXFLAGS "/EHsc")
@@ -62,6 +63,10 @@ function(llvm_update_compile_flags name)
 
   target_compile_options(${name} PRIVATE ${LLVM_COMPILE_FLAGS} $<$<COMPILE_LANGUAGE:CXX>:${LLVM_COMPILE_CXXFLAGS}>)
   target_compile_definitions(${name} PRIVATE ${LLVM_COMPILE_DEFINITIONS})
+  if(LLVM_REUSE_PCH AND TARGET ${LLVM_REUSE_PCH})
+    message(STATUS "Using PCH ${LLVM_REUSE_PCH} for ${name}")
+    target_precompile_headers(${name} REUSE_FROM ${LLVM_REUSE_PCH})
+  endif()
 endfunction()
 
 function(add_llvm_symbol_exports target_name export_file)
@@ -489,11 +494,12 @@ endfunction(set_windows_version_resource_properties)
 #   )
 function(llvm_add_library name)
   cmake_parse_arguments(ARG
-    "MODULE;SHARED;STATIC;OBJECT;DISABLE_LLVM_LINK_LLVM_DYLIB;SONAME;NO_INSTALL_RPATH;COMPONENT_LIB"
+    "MODULE;SHARED;STATIC;OBJECT;DISABLE_LLVM_LINK_LLVM_DYLIB;SONAME;NO_INSTALL_RPATH;COMPONENT_LIB;DISABLE_PCH_REUSE"
     "OUTPUT_NAME;PLUGIN_TOOL;ENTITLEMENTS;BUNDLE_PATH"
     "ADDITIONAL_HEADERS;DEPENDS;LINK_COMPONENTS;LINK_LIBS;OBJLIBS"
     ${ARGN})
   list(APPEND LLVM_COMMON_DEPENDS ${ARG_DEPENDS})
+  list(APPEND ARG_LINK_COMPONENTS ${LLVM_LINK_COMPONENTS})
   if(ARG_ADDITIONAL_HEADERS)
     # Pass through ADDITIONAL_HEADERS.
     set(ARG_ADDITIONAL_HEADERS ADDITIONAL_HEADERS ${ARG_ADDITIONAL_HEADERS})
@@ -522,6 +528,20 @@ function(llvm_add_library name)
     endif()
     if(NOT ARG_SHARED)
       set(ARG_STATIC TRUE)
+    endif()
+  endif()
+
+  if(LLVM_REQUIRES_RTTI OR LLVM_REQUIRES_EH)
+    # Non-default RTTI/EH results in incompatible flags, precluding PCH reuse.
+    set(ARG_DISABLE_PCH_REUSE TRUE)
+  endif()
+  if(NOT ARG_DISABLE_PCH_REUSE)
+    if("CodeGen" IN_LIST ARG_LINK_COMPONENTS)
+      set(LLVM_REUSE_PCH LLVMCodeGen)
+    elseif("Core" IN_LIST ARG_LINK_COMPONENTS)
+      set(LLVM_REUSE_PCH LLVMCore)
+    elseif("Support" IN_LIST ARG_LINK_COMPONENTS)
+      set(LLVM_REUSE_PCH LLVMSupport)
     endif()
   endif()
 
@@ -744,7 +764,6 @@ function(llvm_add_library name)
       endif()
       llvm_map_components_to_libnames(llvm_libs
        ${ARG_LINK_COMPONENTS}
-       ${LLVM_LINK_COMPONENTS}
        )
     endif()
   else()
@@ -755,7 +774,7 @@ function(llvm_add_library name)
     # It would be nice to verify that we have the dependencies for this library
     # name, but using get_property(... SET) doesn't suffice to determine if a
     # property has been set to an empty value.
-    set_property(TARGET ${name} PROPERTY LLVM_LINK_COMPONENTS ${ARG_LINK_COMPONENTS} ${LLVM_LINK_COMPONENTS})
+    set_property(TARGET ${name} PROPERTY LLVM_LINK_COMPONENTS ${ARG_LINK_COMPONENTS})
 
     # This property is an internal property only used to make sure the
     # link step applied in LLVMBuildResolveComponentsLink uses the same
@@ -1017,10 +1036,25 @@ endmacro()
 
 macro(add_llvm_executable name)
   cmake_parse_arguments(ARG
-    "DISABLE_LLVM_LINK_LLVM_DYLIB;IGNORE_EXTERNALIZE_DEBUGINFO;NO_INSTALL_RPATH;SUPPORT_PLUGINS;EXPORT_SYMBOLS"
+    "DISABLE_LLVM_LINK_LLVM_DYLIB;IGNORE_EXTERNALIZE_DEBUGINFO;NO_INSTALL_RPATH;SUPPORT_PLUGINS;EXPORT_SYMBOLS;DISABLE_PCH_REUSE"
     "ENTITLEMENTS;BUNDLE_PATH"
     ""
     ${ARGN})
+  # TODO: deduplicate
+  if(LLVM_REQUIRES_RTTI OR LLVM_REQUIRES_EH)
+    # Non-default RTTI/EH results in incompatible flags, precluding PCH reuse.
+    set(ARG_DISABLE_PCH_REUSE TRUE)
+  endif()
+  if(NOT ARG_DISABLE_PCH_REUSE)
+    if("CodeGen" IN_LIST LLVM_LINK_COMPONENTS)
+      set(LLVM_REUSE_PCH LLVMCodeGen)
+    elseif("Core" IN_LIST LLVM_LINK_COMPONENTS)
+      set(LLVM_REUSE_PCH LLVMCore)
+    elseif("Support" IN_LIST LLVM_LINK_COMPONENTS)
+      set(LLVM_REUSE_PCH LLVMSupport)
+    endif()
+  endif()
+
   generate_llvm_objects(${name} ${ARG_UNPARSED_ARGUMENTS})
   add_windows_version_resource_file(ALL_FILES ${ALL_FILES})
 
@@ -1765,7 +1799,7 @@ function(add_unittest test_suite test_name)
   endif()
 
   list(APPEND LLVM_LINK_COMPONENTS Support) # gtest needs it for raw_ostream
-  add_llvm_executable(${test_name} IGNORE_EXTERNALIZE_DEBUGINFO NO_INSTALL_RPATH ${ARGN})
+  add_llvm_executable(${test_name} IGNORE_EXTERNALIZE_DEBUGINFO NO_INSTALL_RPATH DISABLE_PCH_REUSE ${ARGN})
   get_subproject_title(subproject_title)
   set_target_properties(${test_name} PROPERTIES FOLDER "${subproject_title}/Tests/Unit")
 
@@ -1780,8 +1814,14 @@ function(add_unittest test_suite test_name)
   # If it is not defined, fall back to llvm_gtest.
   if(TARGET default_gtest)
     target_link_libraries(${test_name} PRIVATE default_gtest_main default_gtest ${LLVM_PTHREAD_LIB})
+    if(NOT LLVM_REQUIRES_RTTI AND NOT LLVM_REQUIRES_EH)
+      target_precompile_headers(${test_name} REUSE_FROM default_gtest)
+    endif()
   else ()
     target_link_libraries(${test_name} PRIVATE llvm_gtest_main llvm_gtest ${LLVM_PTHREAD_LIB})
+    if(NOT LLVM_REQUIRES_RTTI AND NOT LLVM_REQUIRES_EH)
+      target_precompile_headers(${test_name} REUSE_FROM llvm_gtest)
+    endif()
   endif ()
 
   add_dependencies(${test_suite} ${test_name})
