@@ -61,7 +61,9 @@ struct IFSSymbol {
   bool Undefined = false;
   bool Weak = false;
   std::optional<std::string> Warning;
-  bool operator<(const IFSSymbol &RHS) const { return Name < RHS.Name; }
+  bool operator<(const IFSSymbol &RHS) const {
+    return std::tie(Name, Version) < std::tie(RHS.Name, RHS.Version);
+  }
 };
 
 struct IFSVerDef {
@@ -70,9 +72,7 @@ struct IFSVerDef {
 };
 
 inline bool operator==(const IFSVerDef &Lhs, const IFSVerDef &Rhs) {
-  if (Lhs.Name != Rhs.Name || Lhs.Parents != Rhs.Parents)
-    return false;
-  return true;
+  return std::tie(Lhs.Name, Lhs.Parents) == std::tie(Rhs.Name, Rhs.Parents);
 }
 
 inline bool operator!=(const IFSVerDef &Lhs, const IFSVerDef &Rhs) {
@@ -85,9 +85,7 @@ struct IFSVerNeed {
 };
 
 inline bool operator==(const IFSVerNeed &Lhs, const IFSVerNeed &Rhs) {
-  if (Lhs.File != Rhs.File || Lhs.Names != Rhs.Names)
-    return false;
-  return true;
+  return std::tie(Lhs.File, Lhs.Names) == std::tie(Rhs.File, Rhs.Names);
 }
 
 inline bool operator!=(const IFSVerNeed &Lhs, const IFSVerNeed &Rhs) {
@@ -106,11 +104,10 @@ struct IFSTarget {
 };
 
 inline bool operator==(const IFSTarget &Lhs, const IFSTarget &Rhs) {
-  if (Lhs.Arch != Rhs.Arch || Lhs.BitWidth != Rhs.BitWidth ||
-      Lhs.Endianness != Rhs.Endianness ||
-      Lhs.ObjectFormat != Rhs.ObjectFormat || Lhs.Triple != Rhs.Triple)
-    return false;
-  return true;
+  return std::tie(Lhs.Arch, Lhs.BitWidth, Lhs.Endianness, Lhs.ObjectFormat,
+                  Lhs.Triple) == std::tie(Rhs.Arch, Rhs.BitWidth,
+                                          Rhs.Endianness, Rhs.ObjectFormat,
+                                          Rhs.Triple);
 }
 
 inline bool operator!=(const IFSTarget &Lhs, const IFSTarget &Rhs) {
