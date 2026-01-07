@@ -2212,8 +2212,21 @@ void CodeGenFunction::EmitAutoVarCleanups(const AutoVarEmission &emission) {
   const VarDecl &D = *emission.Variable;
 
   // Check the type for a cleanup.
-  if (QualType::DestructionKind dtorKind = D.needsDestruction(getContext()))
+  if (QualType::DestructionKind dtorKind = D.needsDestruction(getContext())) {
+    // Check if we're in a SEH block and this is a C++ destructor
+    if (dtorKind == QualType::DK_cxx_destructor) {
+      if (isSEHTryScope()) {
+        // We're in a __try block
+        getContext().getDiagnostics().Report(D.getLocation(),
+                                             diag::err_seh_expected_handler);
+      } else if (!SEHCodeSlotStack.empty()) {
+        // We're in an __except block
+        getContext().getDiagnostics().Report(D.getLocation(),
+                                             diag::err_seh_expected_handler);
+      }
+    }
     emitAutoVarTypeCleanup(emission, dtorKind);
+  }
 
   // In GC mode, honor objc_precise_lifetime.
   if (getLangOpts().getGC() != LangOptions::NonGC &&
