@@ -26,6 +26,7 @@
 #include "clang/Analysis/Analyses/LifetimeSafety/LoanPropagation.h"
 #include "clang/Analysis/Analyses/LifetimeSafety/Origins.h"
 #include "clang/Analysis/AnalysisDeclContext.h"
+#include <cstdint>
 
 namespace clang::lifetimes {
 
@@ -34,6 +35,12 @@ enum class Confidence : uint8_t {
   None,
   Maybe,   // Reported as a potential error (-Wlifetime-safety-strict)
   Definite // Reported as a definite error (-Wlifetime-safety-permissive)
+};
+
+struct LifetimeSafetyOpts {
+  /// Maximum number of CFG blocks to analyze. Functions with larger CFGs will
+  /// be skipped.
+  size_t MaxCFGBlocks;
 };
 
 /// Enum to track functions visible across or within TU.
@@ -85,7 +92,8 @@ struct LifetimeFactory {
 class LifetimeSafetyAnalysis {
 public:
   LifetimeSafetyAnalysis(AnalysisDeclContext &AC,
-                         LifetimeSafetyReporter *Reporter);
+                         LifetimeSafetyReporter *Reporter,
+                         const LifetimeSafetyOpts &LSOpts);
 
   void run();
 
@@ -97,6 +105,7 @@ public:
   FactManager &getFactManager() { return *FactMgr; }
 
 private:
+  const LifetimeSafetyOpts LSOpts;
   AnalysisDeclContext &AC;
   LifetimeSafetyReporter *Reporter;
   LifetimeFactory Factory;
