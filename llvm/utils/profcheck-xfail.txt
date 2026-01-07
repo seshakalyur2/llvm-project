@@ -134,11 +134,6 @@ Transforms/CorrelatedValuePropagation/urem.ll
 Transforms/CrossDSOCFI/basic.ll
 Transforms/CrossDSOCFI/cfi_functions.ll
 Transforms/CrossDSOCFI/thumb.ll
-Transforms/ExpandIRInsts/X86/sdiv129.ll
-Transforms/ExpandIRInsts/X86/srem129.ll
-Transforms/ExpandIRInsts/X86/udiv129.ll
-Transforms/ExpandIRInsts/X86/urem129.ll
-Transforms/ExpandIRInsts/X86/vector.ll
 Transforms/ExpandIRInsts/X86/expand-large-fp-convert-fptosi129.ll
 Transforms/ExpandIRInsts/X86/expand-large-fp-convert-fptoui129.ll
 Transforms/ExpandIRInsts/X86/expand-large-fp-convert-si129tofp.ll
