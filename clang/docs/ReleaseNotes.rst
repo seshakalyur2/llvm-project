@@ -496,7 +496,9 @@ Improvements to Clang's diagnostics
   Now the include/import locations are written into `sarif.run.result.relatedLocations`.
 
 - Clang now generates a fix-it for C++20 designated initializers when the 
-  initializers do not match the declaration order in the structure. 
+  initializers do not match the declaration order in the structure.
+
+- The ``-Wloop-analysis`` warning now handles variable modifications inside lambda expressions (#GH132038).
 
 Improvements to Clang's time-trace
 ----------------------------------
