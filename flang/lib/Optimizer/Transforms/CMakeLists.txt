@@ -22,6 +22,7 @@ add_flang_library(FIRTransforms
   ArrayValueCopy.cpp
   ExternalNameConversion.cpp
   FIRToSCF.cpp
+  FIRToMemRef.cpp
   MemoryUtils.cpp
   MemoryAllocation.cpp
   StackArrays.cpp
