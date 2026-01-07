@@ -6,37 +6,122 @@
 //
 //===----------------------------------------------------------------------===//
 
-// UNSUPPORTED: c++03
+// <memory>
 
-// check that <memory> functions are marked [[nodiscard]]
+// Check that functions are marked [[nodiscard]]
 
+// ADDITIONAL_COMPILE_FLAGS: -D_LIBCPP_ENABLE_CXX20_REMOVED_RAW_STORAGE_ITERATOR
 // ADDITIONAL_COMPILE_FLAGS: -D_LIBCPP_ENABLE_CXX20_REMOVED_TEMPORARY_BUFFER
 // ADDITIONAL_COMPILE_FLAGS: -D_LIBCPP_DISABLE_DEPRECATION_WARNINGS
-
-// clang-format off
 
 #include <memory>
 
 #include "test_macros.h"
 
 void test() {
-  std::get_temporary_buffer<int>(0); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
-}
+  int i = 0;
 
-void test_allocator_traits() {
-  std::allocator<int> allocator;
-  std::allocator_traits<std::allocator<int>> allocator_traits;
-  allocator_traits.allocate(allocator, 1);          // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
-  allocator_traits.allocate(allocator, 1, nullptr); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
-}
-
-void test_allocator() {
-  std::allocator<int> allocator;
-  allocator.allocate(1);          // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
-#if TEST_STD_VER <= 17
-  allocator.allocate(1, nullptr); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+  {
+    std::addressof(i); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    std::get_temporary_buffer<int>(0);
+#if _LIBCPP_STD_VER >= 26
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    std::is_sufficiently_aligned<2>(&i);
 #endif
+  }
+
+  {
+    struct Alloc {
+      typedef int value_type;
+
+      value_type* allocate(std::size_t) { return nullptr; }
+    } allocator;
+    typedef std::allocator_traits<Alloc> AllocTraits;
+
+    struct HintedAlloc {
+      typedef int value_type;
+      typedef std::size_t size_type;
+      typedef const void* const_void_pointer;
+
+      value_type* allocate(size_type) { return nullptr; }
+      value_type* allocate(size_type, const_void_pointer) { return nullptr; }
+    } hintedAllocator;
+    typedef std::allocator_traits<HintedAlloc> HintedAllocTraits;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    AllocTraits::allocate(allocator, 1);
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    HintedAllocTraits::allocate(hintedAllocator, 1, nullptr);
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    AllocTraits::allocate(allocator, 1, nullptr);
+
 #if TEST_STD_VER >= 23
-  allocator.allocate_at_least(1); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    AllocTraits::allocate_at_least(allocator, 1);
+#endif
+
+    struct SizedAlloc {
+      typedef int value_type;
+      typedef std::size_t size_type;
+
+      value_type* allocate(std::size_t) { return nullptr; }
+      value_type* allocate(std::size_t, const void*) { return nullptr; }
+
+      size_type max_size() const { return 0; }
+    } sizedAllocator;
+    typedef std::allocator_traits<SizedAlloc> SizedAllocTraits;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    SizedAllocTraits::max_size(sizedAllocator);
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    AllocTraits::max_size(allocator);
+
+    struct SelectAlloc {
+      typedef int value_type;
+      typedef const void* const_void_pointer;
+
+      value_type* allocate(std::size_t) { return nullptr; }
+      value_type* allocate(std::size_t, const void*) { return nullptr; }
+
+      SelectAlloc select_on_container_copy_construction() const { return SelectAlloc(); };
+    } selectAllocator;
+    typedef std::allocator_traits<SelectAlloc> SelectAllocTraits;
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    SelectAllocTraits::select_on_container_copy_construction(selectAllocator);
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    AllocTraits::select_on_container_copy_construction(allocator);
+  }
+
+  {
+    std::allocator<int> allocator;
+
+    allocator.allocate(1); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+
+#if TEST_STD_VER >= 23
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    allocator.allocate_at_least(1);
+#endif
+
+#if TEST_STD_VER <= 17
+    const int ci = 0;
+
+    allocator.address(i);  // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+    allocator.address(ci); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+
+    // expected-warning@+1 {{ignoring return value of function declared with 'nodiscard' attribute}}
+    allocator.allocate(1, nullptr);
+    allocator.max_size(); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+#endif
+  }
+
+#if TEST_STD_VER >= 14
+  {
+    std::raw_storage_iterator<int*, int> it{nullptr};
+
+    *it;       // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+    it.base(); // expected-warning {{ignoring return value of function declared with 'nodiscard' attribute}}
+  }
 #endif
 }
