@@ -2197,6 +2197,40 @@ LogicalResult TargetUpdateOp::verify() {
 // TargetOp
 //===----------------------------------------------------------------------===//
 
+// Helper: Verify dims modifier
+static LogicalResult verifyDimsModifier(Operation *op,
+                                        std::optional<IntegerAttr> numDimsAttr,
+                                        OperandRange dimsValues) {
+  if (numDimsAttr.has_value() && numDimsAttr.value()) {
+    if (dimsValues.empty()) {
+      return op->emitError("dims modifier requires values to be specified");
+    }
+
+    if (dimsValues.size() != static_cast<size_t>(numDimsAttr->getInt())) {
+      return op->emitError("dims(")
+             << numDimsAttr->getInt() << ") specified but " << dimsValues.size()
+             << " values provided";
+    }
+
+    if (!dimsValues.empty()) {
+      Type firstType = dimsValues.front().getType();
+      for (auto value : dimsValues) {
+        if (value.getType() != firstType) {
+          return op->emitError(
+              "dims modifier requires all values to have the same type");
+        }
+      }
+    }
+    return success();
+  } else {
+    if (dimsValues.size() > 1) {
+      return op->emitError(
+          "dims values can only be specified with dims modifier");
+    }
+  }
+  return success();
+}
+
 void TargetOp::build(OpBuilder &builder, OperationState &state,
                      const TargetOperands &clauses) {
   MLIRContext *ctx = builder.getContext();
@@ -2624,14 +2658,49 @@ void TeamsOp::build(OpBuilder &builder, OperationState &state,
                     const TeamsOperands &clauses) {
   MLIRContext *ctx = builder.getContext();
   // TODO Store clauses in op: privateVars, privateSyms, privateNeedsBarrier
-  TeamsOp::build(builder, state, clauses.allocateVars, clauses.allocatorVars,
-                 clauses.ifExpr, clauses.numTeamsLower, clauses.numTeamsUpper,
-                 /*private_vars=*/{}, /*private_syms=*/nullptr,
-                 /*private_needs_barrier=*/nullptr, clauses.reductionMod,
-                 clauses.reductionVars,
-                 makeDenseBoolArrayAttr(ctx, clauses.reductionByref),
-                 makeArrayAttr(ctx, clauses.reductionSyms),
-                 clauses.threadLimit);
+  TeamsOp::build(
+      builder, state, clauses.allocateVars, clauses.allocatorVars,
+      clauses.ifExpr, clauses.numTeamsNumDims, clauses.numTeamsDimsValues,
+      clauses.numTeamsLower, clauses.numTeamsUpper,
+      /*private_vars=*/{}, /*private_syms=*/nullptr,
+      /*private_needs_barrier=*/nullptr, clauses.reductionMod,
+      clauses.reductionVars,
+      makeDenseBoolArrayAttr(ctx, clauses.reductionByref),
+      makeArrayAttr(ctx, clauses.reductionSyms), clauses.threadLimit);
+}
+
+// Helper: Verify num_teams clause
+static LogicalResult
+verifyNumTeamsClause(Operation *op, std::optional<IntegerAttr> numTeamsNumDims,
+                     OperandRange numTeamsDimsValues, Value numTeamsLower,
+                     Value numTeamsUpper) {
+  bool hasDimsModifier = numTeamsNumDims.has_value() && numTeamsNumDims.value();
+
+  // Cannot use both dims modifier and unidimensional style
+  if (hasDimsModifier && (numTeamsLower || numTeamsUpper)) {
+    return op->emitError(
+        "num_teams with dims modifier cannot be used together with "
+        "lower/upper bounds");
+  }
+
+  // With dims modifier
+  if (failed(verifyDimsModifier(op, numTeamsNumDims, numTeamsDimsValues)))
+    return failure();
+
+  // Without dims modifier
+  if (!hasDimsModifier) {
+    if (numTeamsLower) {
+      if (!numTeamsUpper)
+        return op->emitError(
+            "expected num_teams upper bound to be defined if the "
+            "lower bound is defined");
+      if (numTeamsLower.getType() != numTeamsUpper.getType())
+        return op->emitError(
+            "expected num_teams upper bound and lower bound to be "
+            "the same type");
+    }
+  }
+  return success();
 }
 
 LogicalResult TeamsOp::verify() {
@@ -2647,15 +2716,10 @@ LogicalResult TeamsOp::verify() {
                      "in any OpenMP dialect operations");
 
   // Check for num_teams clause restrictions
-  if (auto numTeamsLowerBound = getNumTeamsLower()) {
-    auto numTeamsUpperBound = getNumTeamsUpper();
-    if (!numTeamsUpperBound)
-      return emitError("expected num_teams upper bound to be defined if the "
-                       "lower bound is defined");
-    if (numTeamsLowerBound.getType() != numTeamsUpperBound.getType())
-      return emitError(
-          "expected num_teams upper bound and lower bound to be the same type");
-  }
+  if (failed(verifyNumTeamsClause(
+          op, this->getNumTeamsNumDimsAttr(), this->getNumTeamsDimsValues(),
+          this->getNumTeamsLower(), this->getNumTeamsUpper())))
+    return failure();
 
   // Check for allocate clause restrictions
   if (getAllocateVars().size() != getAllocatorVars().size())
@@ -4456,6 +4520,136 @@ LogicalResult WorkdistributeOp::verify() {
   if (!llvm::dyn_cast<TeamsOp>(parentOp))
     return emitOpError("workdistribute must be nested under teams");
   return success();
+}
+
+//===----------------------------------------------------------------------===//
+// Helper: Parse dims modifier with values
+//===----------------------------------------------------------------------===//
+// Parses: dims(N): values : type (single type for all values)
+static ParseResult parseDimsModifierWithValues(
+    OpAsmParser &parser, IntegerAttr &dimsAttr,
+    SmallVectorImpl<OpAsmParser::UnresolvedOperand> &values,
+    SmallVectorImpl<Type> &types) {
+  if (failed(parser.parseOptionalKeyword("dims"))) {
+    return failure();
+  }
+
+  // Parse (N): values : type
+  int64_t dimsValue;
+  if (parser.parseLParen() || parser.parseInteger(dimsValue) ||
+      parser.parseRParen() || parser.parseColon()) {
+    return failure();
+  }
+
+  if (parser.parseOperandList(values) || parser.parseColon()) {
+    return failure();
+  }
+
+  // Parse single type (all values have same type)
+  Type valueType;
+  if (parser.parseType(valueType)) {
+    return failure();
+  }
+
+  // Fill types vector with same type for all values
+  types.assign(values.size(), valueType);
+
+  dimsAttr = parser.getBuilder().getI64IntegerAttr(dimsValue);
+  return success();
+}
+
+//===----------------------------------------------------------------------===//
+// Parser and printer for num_teams clause with dims modifier
+//===----------------------------------------------------------------------===//
+static ParseResult
+parseNumTeamsClause(OpAsmParser &parser, IntegerAttr &dimsAttr,
+                    SmallVectorImpl<OpAsmParser::UnresolvedOperand> &values,
+                    SmallVectorImpl<Type> &types,
+                    std::optional<OpAsmParser::UnresolvedOperand> &lowerBound,
+                    Type &lowerBoundType,
+                    std::optional<OpAsmParser::UnresolvedOperand> &upperBound,
+                    Type &upperBoundType) {
+
+  // Format: num_teams(dims(N): values : type)
+  if (succeeded(parseDimsModifierWithValues(parser, dimsAttr, values, types))) {
+    return success();
+  }
+
+  // Format: num_teams(to upper : type)
+  if (succeeded(parser.parseOptionalKeyword("to"))) {
+    OpAsmParser::UnresolvedOperand upperOperand;
+    if (parser.parseOperand(upperOperand) || parser.parseColon() ||
+        parser.parseType(upperBoundType)) {
+      return failure();
+    }
+    upperBound = upperOperand;
+    return success();
+  }
+
+  // Format: num_teams(lower : type to upper : type)
+  OpAsmParser::UnresolvedOperand lowerOperand;
+  if (parser.parseOperand(lowerOperand) || parser.parseColon() ||
+      parser.parseType(lowerBoundType)) {
+    return failure();
+  }
+
+  if (failed(parser.parseKeyword("to"))) {
+    return parser.emitError(parser.getCurrentLocation())
+           << "expected 'to' keyword in num_teams clause";
+  }
+
+  OpAsmParser::UnresolvedOperand upperOperand;
+  if (parser.parseOperand(upperOperand) || parser.parseColon() ||
+      parser.parseType(upperBoundType)) {
+    return failure();
+  }
+
+  lowerBound = lowerOperand;
+  upperBound = upperOperand;
+  return success();
+}
+
+//===----------------------------------------------------------------------===//
+// Helper: Print dims modifier with values
+//===----------------------------------------------------------------------===//
+// Prints: dims(N): values : type (single type for all values)
+static void printDimsModifierWithValues(OpAsmPrinter &p, IntegerAttr dimsAttr,
+                                        OperandRange values, TypeRange types) {
+  if (dimsAttr) {
+    p << "dims(" << dimsAttr.getInt() << "): ";
+  }
+
+  p.printOperands(values);
+
+  // Print single type
+  p << " : ";
+  if (!types.empty()) {
+    p << types.front();
+  }
+}
+
+static void printNumTeamsClause(OpAsmPrinter &p, Operation *op,
+                                IntegerAttr dimsAttr, OperandRange values,
+                                TypeRange types, Value lowerBound,
+                                Type lowerBoundType, Value upperBound,
+                                Type upperBoundType) {
+  if (!values.empty()) {
+    // Multidimensional: dims(N): values : type
+    printDimsModifierWithValues(p, dimsAttr, values, types);
+  } else if (upperBound) {
+    if (lowerBound) {
+      // Both bounds: lower : type to upper : type
+      p.printOperand(lowerBound);
+      p << " : " << lowerBoundType << " to ";
+      p.printOperand(upperBound);
+      p << " : " << upperBoundType;
+    } else {
+      // Upper only: to upper : type
+      p << " to ";
+      p.printOperand(upperBound);
+      p << " : " << upperBoundType;
+    }
+  }
 }
 
 #define GET_ATTRDEF_CLASSES
