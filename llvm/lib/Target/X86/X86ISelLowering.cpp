@@ -47933,6 +47933,7 @@ static SDValue commuteSelect(SDNode *N, SelectionDAG &DAG, const SDLoc &DL,
 static SDValue combineSelect(SDNode *N, SelectionDAG &DAG,
                              TargetLowering::DAGCombinerInfo &DCI,
                              const X86Subtarget &Subtarget) {
+
   SDLoc DL(N);
   SDValue Cond = N->getOperand(0);
   SDValue LHS = N->getOperand(1);
@@ -47955,6 +47956,47 @@ static SDValue combineSelect(SDNode *N, SelectionDAG &DAG,
   const TargetLowering &TLI = DAG.getTargetLoweringInfo();
   bool CondConstantVector = ISD::isBuildVectorOfConstantSDNodes(Cond.getNode());
   unsigned EltBitWidth = VT.getScalarSizeInBits();
+
+  // select in presence of fp_to_sint can be replaced with just fp_to_sint
+  // fold (SELECT (SETCC (FABS X), MAXFLOAT), (FP_TO_SINT X), INT_MIN)
+  // -> (FP_TO_SINT X)
+  using namespace SDPatternMatch;
+  SDValue T;
+  SDValue FloatConst;
+  if (sd_match(Cond, m_SetCC(m_FAbs(m_Value(T)), m_Value(FloatConst),
+                             m_SpecificCondCode(ISD::SETOLT)))) {
+    if (FloatConst.getOpcode() != ISD::ConstantFP)
+      return SDValue();
+    SDValue FpToInt = LHS;
+    SDValue ConstNode = RHS;
+    if (FpToInt.getOpcode() != ISD::FP_TO_SINT) {
+      std::swap(FpToInt, ConstNode);
+    }
+
+    if (FpToInt.getOpcode() != ISD::FP_TO_SINT) {
+      return SDValue();
+    }
+
+    if (!DAG.isConstantValueOfAnyType(ConstNode)) {
+      return SDValue();
+    }
+
+    if (T != FpToInt.getOperand(0)) {
+      return SDValue();
+    }
+
+    EVT IntVT = FpToInt.getValueType();
+    APInt IntMin = APInt::getSignedMinValue(IntVT.getSizeInBits());
+
+    auto *C = cast<ConstantSDNode>(ConstNode);
+    if (C->getAPIntValue() != IntMin) {
+      return SDValue();
+    }
+
+    // check if the Maxfloat value is matching the value of CmpConst
+    return DAG.getNode(ISD::FP_TO_SINT, DL, FpToInt.getValueType(),
+                       FpToInt.getOperand(0));
+  }
 
   // Attempt to combine (select M, (sub 0, X), X) -> (sub (xor X, M), M).
   // Limit this to cases of non-constant masks that createShuffleMaskFromVSELECT
