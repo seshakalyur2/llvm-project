@@ -110,7 +110,8 @@ public:
 
   /// Set the CallingConv that should be used for the specified libcall
   /// implementation
-  void setLibcallImplCallingConvOverride(RTLIB::LibcallImpl Call, CallingConv::ID CC) {
+  void setLibcallImplCallingConvOverride(RTLIB::LibcallImpl Call,
+                                         CallingConv::ID CC) {
     LibcallImplCallingConvOverrides[Call] = CC;
   }
 
