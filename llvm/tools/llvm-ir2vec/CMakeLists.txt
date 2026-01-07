@@ -7,8 +7,8 @@ set(LLVM_LINK_COMPONENTS
 # Static utility library
 add_library(ir2vec_utils STATIC utils/utils.cpp)
 
-target_include_directories(ir2vec_utils 
-  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/utils  # PUBLIC so consumers can find utils.h
+target_include_directories(ir2vec_utils
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/utils
   PRIVATE ${LLVM_INCLUDE_DIRS}
 )
 
@@ -16,8 +16,6 @@ target_link_libraries(ir2vec_utils PRIVATE
   LLVMAnalysis LLVMCore LLVMSupport LLVMIRReader 
   LLVMAsmParser LLVMPasses LLVMDemangle
 )
-
-target_compile_definitions(ir2vec_utils PRIVATE ${LLVM_DEFINITIONS})
 
 # Required for Python shared library
 set_target_properties(ir2vec_utils PROPERTIES POSITION_INDEPENDENT_CODE ON)
