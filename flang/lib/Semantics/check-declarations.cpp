@@ -3490,13 +3490,18 @@ void CheckHelper::CheckBindC(const Symbol &symbol) {
   if (const std::string * bindName{symbol.GetBindName()};
       bindName) { // has a binding name
     if (!bindName->empty()) {
-      bool ok{bindName->front() == '_' || parser::IsLetter(bindName->front())};
-      for (char ch : *bindName) {
-        ok &= ch == '_' || parser::IsLetter(ch) || parser::IsDecimalDigit(ch);
-      }
-      if (!ok) {
+      if (bindName->front() == '.') {
         messages_.Say(symbol.name(),
-            "Symbol has a BIND(C) name that is not a valid C language identifier"_err_en_US);
+            "Symbol has a BIND(C) name with leading dot that may have special meaning to the toolchain"_err_en_US);
+        context_.SetError(symbol);
+      }
+      bool visibleAscii{true};
+      for (char ch : *bindName) {
+        visibleAscii &= parser::IsPrintable(ch);
+      }
+      if (!visibleAscii) {
+        messages_.Say(symbol.name(),
+            "Symbol has a BIND(C) name containing non-visible ASCII character(s)"_err_en_US);
         context_.SetError(symbol);
       }
     }
