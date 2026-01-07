@@ -194,16 +194,18 @@ public:
   }
 
   void inferAnnotations() {
-    // FIXME: To maximise inference propagation, functions should be analyzed in
-    // post-order of the call graph, allowing inferred annotations to propagate
-    // through the call chain
-    // FIXME: Add the inferred attribute to all redeclarations of the function,
-    // not just the definition being analyzed.
     for (const auto &[ConstPVD, EscapeExpr] : AnnotationWarningsMap) {
       ParmVarDecl *PVD = const_cast<ParmVarDecl *>(ConstPVD);
-      if (!PVD->hasAttr<LifetimeBoundAttr>())
-        PVD->addAttr(
+      const auto *FD = dyn_cast<FunctionDecl>(PVD->getDeclContext());
+      if (!FD)
+        continue;
+      const FunctionDecl *CanonicalFD = FD->getCanonicalDecl();
+      ParmVarDecl *CanonicalPVD = const_cast<ParmVarDecl *>(
+          CanonicalFD->getParamDecl(PVD->getFunctionScopeIndex()));
+      if (!CanonicalPVD->hasAttr<LifetimeBoundAttr>()) {
+        CanonicalPVD->addAttr(
             LifetimeBoundAttr::CreateImplicit(AST, PVD->getLocation()));
+      }
     }
   }
 };
