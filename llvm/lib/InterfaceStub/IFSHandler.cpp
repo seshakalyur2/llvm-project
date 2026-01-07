@@ -158,9 +158,7 @@ template <> struct MappingTraits<IFSVerDef> {
     IO.mapRequired("Name", VerDef.Name);
     if (IO.outputting()) {
       std::vector<FlowString> Parents;
-      for (const std::string &Parent : VerDef.Parents) {
-        Parents.push_back(Parent);
-      }
+      copy(VerDef.Parents, std::back_inserter(Parents));
       IO.mapOptional("Parents", Parents);
     } else {
       IO.mapOptional("Parents", VerDef.Parents);
@@ -177,9 +175,7 @@ template <> struct MappingTraits<IFSVerNeed> {
     IO.mapRequired("File", VerNeed.File);
     if (IO.outputting()) {
       std::vector<FlowString> Names;
-      for (const std::string &Parent : VerNeed.Names) {
-        Names.push_back(Parent);
-      }
+      copy(VerNeed.Names, std::back_inserter(Names));
       IO.mapOptional("Names", Names);
     } else {
       IO.mapOptional("Names", VerNeed.Names);
