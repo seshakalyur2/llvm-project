@@ -75,3 +75,9 @@ void test_subgroup_local_invocation_id() {
   __builtin_spirv_subgroup_local_invocation_id();
   __builtin_spirv_subgroup_local_invocation_id(0); // expected-error{{too many arguments to function call, expected 0, have 1}}
 }
+
+void test_subgroup_shuffle(int i, float f, int *p) {
+  __builtin_spirv_subgroup_shuffle(f, i);
+  __builtin_spirv_subgroup_shuffle(p, i); // expected-error{{1st argument must be a scalar type}}
+  __builtin_spirv_subgroup_shuffle(i, f); // expected-error{{2nd argument must be a scalar integer}}
+}
