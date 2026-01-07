@@ -52,15 +52,45 @@ enum class IFSBitWidthType {
 
 struct IFSSymbol {
   IFSSymbol() = default;
-  explicit IFSSymbol(std::string SymbolName) : Name(std::move(SymbolName)) {}
+  explicit IFSSymbol(std::string SymbolName, std::string SymVer)
+      : Name(std::move(SymbolName)), Version(std::move(SymVer)) {}
   std::string Name;
+  std::string Version;
   std::optional<uint64_t> Size;
   IFSSymbolType Type = IFSSymbolType::NoType;
   bool Undefined = false;
   bool Weak = false;
   std::optional<std::string> Warning;
-  bool operator<(const IFSSymbol &RHS) const { return Name < RHS.Name; }
+  bool operator<(const IFSSymbol &RHS) const {
+    return std::tie(Name, Version) < std::tie(RHS.Name, RHS.Version);
+  }
 };
+
+struct IFSVerDef {
+  std::string Name;
+  std::vector<std::string> Parents;
+};
+
+inline bool operator==(const IFSVerDef &Lhs, const IFSVerDef &Rhs) {
+  return std::tie(Lhs.Name, Lhs.Parents) == std::tie(Rhs.Name, Rhs.Parents);
+}
+
+inline bool operator!=(const IFSVerDef &Lhs, const IFSVerDef &Rhs) {
+  return !(Lhs == Rhs);
+}
+
+struct IFSVerNeed {
+  std::string File;
+  std::vector<std::string> Names;
+};
+
+inline bool operator==(const IFSVerNeed &Lhs, const IFSVerNeed &Rhs) {
+  return std::tie(Lhs.File, Lhs.Names) == std::tie(Rhs.File, Rhs.Names);
+}
+
+inline bool operator!=(const IFSVerNeed &Lhs, const IFSVerNeed &Rhs) {
+  return !(Lhs == Rhs);
+}
 
 struct IFSTarget {
   std::optional<std::string> Triple;
@@ -74,11 +104,10 @@ struct IFSTarget {
 };
 
 inline bool operator==(const IFSTarget &Lhs, const IFSTarget &Rhs) {
-  if (Lhs.Arch != Rhs.Arch || Lhs.BitWidth != Rhs.BitWidth ||
-      Lhs.Endianness != Rhs.Endianness ||
-      Lhs.ObjectFormat != Rhs.ObjectFormat || Lhs.Triple != Rhs.Triple)
-    return false;
-  return true;
+  return std::tie(Lhs.Arch, Lhs.BitWidth, Lhs.Endianness, Lhs.ObjectFormat,
+                  Lhs.Triple) == std::tie(Rhs.Arch, Rhs.BitWidth,
+                                          Rhs.Endianness, Rhs.ObjectFormat,
+                                          Rhs.Triple);
 }
 
 inline bool operator!=(const IFSTarget &Lhs, const IFSTarget &Rhs) {
@@ -94,6 +123,8 @@ struct IFSStub {
   IFSTarget Target;
   std::vector<std::string> NeededLibs;
   std::vector<IFSSymbol> Symbols;
+  std::vector<IFSVerDef> VersionDefinitions;
+  std::vector<IFSVerNeed> VersionRequirements;
 
   IFSStub() = default;
   LLVM_ABI IFSStub(const IFSStub &Stub);
